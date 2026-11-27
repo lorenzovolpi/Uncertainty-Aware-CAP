@@ -66,11 +66,13 @@ METRICS = (("acc_err", "AE"), ("winkler", "W"))
 # colour; since 2026-11-26 (user's decision) BayCAP-Hf and BayCAP-KDEy with their calibrated temperature (WP-34),
 # BayesCAP-Hf-real-tcal and BayCAP-KDEy-h-inst-cb-tcal-keep, with the colours of the methods they replace
 # SQS-Hbs with PACC as quantifier (user's decision of 2026-11-27, after card WP-36; on 2026-11-26 its KDEy version of card WP-36)
-DEFAULT_METHODS = ("O-LEAP", "SQS-Hbs", "SQS-B", "BayesCAP-Hf-real-tcal", "BayCAP-KDEy-h-inst-cb-tcal-keep")
+# AC (AC-LSB) in place of LEAP (O-LEAP), with its colour (user's decision of 2026-11-28)
+DEFAULT_METHODS = ("AC-LSB", "SQS-Hbs", "SQS-B", "BayesCAP-Hf-real-tcal", "BayCAP-KDEy-h-inst-cb-tcal-keep")
 # colours of this figure only (user's decision of 2026-11-21): the shared METHOD_COLORS of BayesCAP-Hf-real and
 # BayCAP-KDEy-mlp-real are too faint next to the other three; methods not listed fall back to grey
 SHIFT_PROFILE_COLORS = {
     "O-LEAP": "#4C78A8",
+    "AC-LSB": "#4C78A8",
     "SQS-Hbs": "#B279A2",
     "SQS-Hbs-KDEy": "#B279A2",
     "SQS-B": "#F58518",

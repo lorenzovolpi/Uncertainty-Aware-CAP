@@ -160,6 +160,11 @@ class TestExcludeMethods(unittest.TestCase):
         methods = parse_args(["--exclude-methods", "SQS-B"]).methods
         self.assertEqual(methods, [m for m in DEFAULT_METHODS if m != "SQS-B"])
 
+    def test_ac_in_place_of_leap(self):
+        # user's decision of 2026-11-28
+        self.assertEqual(DEFAULT_METHODS[0], "AC-LSB")
+        self.assertNotIn("O-LEAP", DEFAULT_METHODS)
+
 
 class TestMethodTableLabel(unittest.TestCase):
     def test_macros_are_resolved(self):
