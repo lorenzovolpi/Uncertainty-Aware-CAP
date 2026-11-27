@@ -129,7 +129,6 @@ class TestMethods(unittest.TestCase):
                 "BayCAP-KDEy-h-inst-cb",
                 "BayesCAP-Hf-real-tcal",
                 "BayCAP-KDEy-h-inst-cb-tcal-keep",
-                "BayCAP-KDEy-h-inst-cb-tcal-resel",
                 "SQS-B",
             },
         )
@@ -146,7 +145,6 @@ class TestMethods(unittest.TestCase):
                 "BayCAP-KDEy-h-inst-cb",
                 "BayesCAP-Hf-real-tcal",
                 "BayCAP-KDEy-h-inst-cb-tcal-keep",
-                "BayCAP-KDEy-h-inst-cb-tcal-resel",
                 "SQS-H",
                 "SQS-Hbs",
                 "PQ",
@@ -155,7 +153,12 @@ class TestMethods(unittest.TestCase):
         )
         self.assertNotIn("BayCAP-KDEy-mlp-real", ts.E44_METHODS)
         self.assertEqual(ts.METHODS, ("BayesCAP-Hf-real", "BayCAP-KDEy-mlp-real"))
-        self.assertEqual(set(ts.STUDY_METHODS), set(ts.METHODS) | set(ts.E44_METHODS))
+        self.assertEqual(
+            set(ts.STUDY_METHODS), set(ts.METHODS) | set(ts.E44_METHODS) | set(ts.E44_DROPPED_TCAL_METHODS)
+        )
+        # -tcal-resel dropped from E4.4 on 2026-11-27 (user's decision), still buildable
+        self.assertNotIn("BayCAP-KDEy-h-inst-cb-tcal-resel", ts.E44_METHODS)
+        self.assertEqual(ts.make_method("BayCAP-KDEy-h-inst-cb-tcal-resel", 300).cal_bag_size, 300)
         self.assertTrue(ts._samples_with_nuts(ts.make_method("BayCAP-KDEy-mlp-real")))
 
     def test_kdey_methods_are_those_of_main(self):

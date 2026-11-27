@@ -129,13 +129,16 @@ E44_KDEY_METHODS = ("BayCAP-KDEy-h-inst", "BayCAP-KDEy-h-inst-cb")
 # WP-34 (user's decision of 2026-11-25): the two methods with tau selected inside the fit, on calibration bags of the
 # size of the target bags and, in E4.4b, on the subsampled V of each level (fallback to tau=1 where V cannot be split)
 # (not BayesCAP-tcal and BayesCAP-real-tcal, whose bases are not in E4.4)
-E44_TCAL_METHODS = ("BayesCAP-Hf-real-tcal", "BayCAP-KDEy-h-inst-cb-tcal-keep", "BayCAP-KDEy-h-inst-cb-tcal-resel")
+E44_TCAL_METHODS = ("BayesCAP-Hf-real-tcal", "BayCAP-KDEy-h-inst-cb-tcal-keep")
+# -tcal-resel, buildable by make_method but not among E44_METHODS since 2026-11-27 (user's decision: not used in the
+# paper); its stored cells of E4.4a (stopped on 2026-11-26) stay on disk but are not read
+E44_DROPPED_TCAL_METHODS = ("BayCAP-KDEy-h-inst-cb-tcal-resel",)
 # WP-36: the SQS methods with KDEy as quantifier, buildable by make_method but not among E44_METHODS: added on
 # 2026-11-26 and dropped on 2026-11-27 before any of their cells was run (user's decision of 2026-11-27)
 E44_SQS_KDEY_METHODS = ("SQS-H-KDEy", "SQS-Hbs-KDEy", "PQ-KDEy")
 E44_METHODS = ("BayesCAP-Hf-real", *E44_KDEY_METHODS, *E44_TCAL_METHODS, "SQS-H", "SQS-Hbs", "PQ", "SQS-B")
-# every method the study can run: those of E4.2 and of E4.4
-STUDY_METHODS = tuple(dict.fromkeys((*METHODS, *E44_METHODS)))
+# every method the study can run: those of E4.2 and of E4.4, and -tcal-resel (dropped from E4.4)
+STUDY_METHODS = tuple(dict.fromkeys((*METHODS, *E44_METHODS, *E44_DROPPED_TCAL_METHODS)))
 E44_CLASSIFIERS = ("LR",)
 # the SQS methods, whose bags of V get the size of the target bag in this study (make_method)
 SQS_METHODS = ("SQS-H", "SQS-Hbs", "PQ", "SQS-B", *E44_SQS_KDEY_METHODS)

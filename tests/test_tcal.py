@@ -500,8 +500,12 @@ class FactoryTest(unittest.TestCase):
         # only the methods whose base is in E4.4 and E5.5 (not BayesCAP-tcal and BayesCAP-real-tcal, user's decision of
         # 2026-11-25)
         in_studies = set(em.TCAL_VARIANTS) - {"BayesCAP-tcal", "BayesCAP-real-tcal"}
-        self.assertEqual(set(target_size.E44_TCAL_METHODS), in_studies)
-        self.assertTrue(in_studies <= set(target_size.E44_METHODS))
+        # -tcal-resel not in E4.4 since 2026-11-27 (user's decision), still buildable by make_method
+        resel = {"BayCAP-KDEy-h-inst-cb-tcal-resel"}
+        self.assertEqual(set(target_size.E44_TCAL_METHODS), in_studies - resel)
+        self.assertEqual(set(target_size.E44_DROPPED_TCAL_METHODS), resel)
+        self.assertTrue(in_studies - resel <= set(target_size.E44_METHODS))
+        self.assertFalse(resel & set(target_size.E44_METHODS))
         self.assertFalse({"BayesCAP", "BayesCAP-real"} & set(target_size.E44_METHODS))
         for name in in_studies:
             method = target_size.make_method(name, 300)
