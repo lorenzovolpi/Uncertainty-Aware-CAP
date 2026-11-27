@@ -664,6 +664,29 @@ def win_tie_loss(
     return {key: tuple(value) for key, value in counts.items()}
 
 
+def group_win_tie_loss(
+    df: pd.DataFrame,
+    row_levels: list[str],
+    mean: pd.DataFrame,
+    groups: list[list[str]],
+    metrics: tuple[str, ...],
+) -> dict[tuple[str, str], tuple[int, int, int]]:
+    """Per (method, metric), the numbers of rows where the method wins, ties and loses against the other method of its
+    group (groups of two methods; the test of :func:`win_tie_loss`), so the two methods of a group have mirrored
+    counts. Groups of another size get no entry."""
+    counts = {}
+    for group in groups:
+        if len(group) != 2:
+            continue
+        first, second = group
+        wtl = win_tie_loss(df, row_levels, mean, group, metrics, reference=first)
+        for metric in metrics:
+            wins, ties, losses = wtl[(second, metric)]
+            counts[(second, metric)] = (wins, ties, losses)
+            counts[(first, metric)] = (losses, ties, wins)
+    return counts
+
+
 def average_ranks(mean: pd.DataFrame, methods: list[str], metrics: tuple[str, ...]) -> dict[tuple[str, str], float]:
     """Per (method, metric), the mean over the rows (classifier and dataset) of the rank of the method among the
     methods of the table by its mean score (1 = best; ties get the average rank; a method without a score on a row is
@@ -684,13 +707,15 @@ def _summary_lines(
     metrics: tuple[str, ...],
     index_columns: int,
     reference: str = WTL_REFERENCE,
+    versus: str | None = None,
 ) -> list[str]:
     """The rows under the results: the numbers of wins, ties and losses against ``reference`` (if computed), one row
     each (user's decision of 2026-11-24), and the average rank, the best of each metric in bold. The cells are braced,
-    so that the siunitx columns print them as text."""
+    so that the siunitx columns print them as text. ``versus`` replaces the name of the reference in the row labels
+    (e.g. "partner" for :func:`group_win_tie_loss`)."""
     lines = ["\\midrule"]
     if wtl is not None:
-        label = METHOD_LATEX_LABELS.get(reference, reference)
+        label = versus if versus is not None else METHOD_LATEX_LABELS.get(reference, reference)
         for position, outcome in enumerate(("Wins", "Ties", "Losses")):
             cells = [f"\\multicolumn{{{index_columns}}}{{l}}{{{outcome} vs {label}}}"]
             for metric in metrics:
@@ -728,8 +753,9 @@ def _results_latex_table(
     their order if given (``tables/ac_cbpe.py``), restricted to those with results in ``df``; ``wtl=False`` leaves out
     the rows of wins, ties and losses (``tables/binary.py``), keeping the average rank. With ``groups`` (lists of
     methods, user's request of 2026-11-27), the bold and the $^\\dagger$ marks are computed within each group instead
-    of over the whole row (e.g. the PACC and KDEy versions of each SQS method); colours and average ranks stay over the
-    row."""
+    of over the whole row (e.g. the PACC and KDEy versions of each SQS method), and the rows of wins, ties and losses
+    count, for each method of a group of two, the rows where it is significantly better than, not different from and
+    worse than the other one; colours and average ranks stay over the row."""
     row_levels = _row_levels(df)
     stats = df.groupby(row_levels + ["method"], sort=False)[list(metrics)].agg(["mean", "std"])
     mean = stats.xs("mean", axis=1, level=1).unstack("method").swaplevel(0, 1, axis=1)
@@ -754,9 +780,16 @@ def _results_latex_table(
     table = _apply_significance_markers(table, significance_markers)
     sigma_zscores, sigmas = _metric_sigma_context(df, row_levels, mean, methods, metrics)
     styles = _cell_styles(mean, metrics, sigma_zscores, sigmas, groups)
-    # win/tie/loss against WTL_REFERENCE and average rank under the results (user's decision of 2026-11-24)
-    wtl = win_tie_loss(df, row_levels, mean, methods, metrics) if wtl and WTL_REFERENCE in methods else None
-    summary = _summary_lines(wtl, average_ranks(mean, methods, metrics), methods, metrics, len(row_levels))
+    # win/tie/loss against WTL_REFERENCE and average rank under the results (user's decision of 2026-11-24); with groups
+    # of two methods, against the other method of the group (user's request of 2026-11-27)
+    versus = None
+    if groups is not None and wtl:
+        wtl, versus = group_win_tie_loss(df, row_levels, mean, groups, metrics), "partner"
+    else:
+        wtl = win_tie_loss(df, row_levels, mean, methods, metrics) if wtl and WTL_REFERENCE in methods else None
+    summary = _summary_lines(
+        wtl, average_ranks(mean, methods, metrics), methods, metrics, len(row_levels), versus=versus
+    )
     return _render_latex_table(table, styles, methods, metrics, row_levels, summary)
 
 

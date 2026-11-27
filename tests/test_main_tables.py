@@ -211,6 +211,31 @@ class TestSelectedMethods(unittest.TestCase):
         markers = main_tables._significance_markers(same, ["classifier", "dataset"], same_mean, groups[0], METRICS)
         self.assertTrue(markers[("SQS-H-KDEy", "acc_err")].all() or markers[("SQS-H", "acc_err")].all())
 
+    def test_win_tie_loss_within_groups(self):
+        groups = [self.SQS[i : i + 2] for i in (0, 2, 4)]
+        rng = np.random.default_rng(5)
+        scores = {"SQS-H": 0.1, "SQS-H-KDEy": 0.5, "PQ": 0.9, "PQ-KDEy": 0.6, "SQS-Hbs": 0.3, "SQS-Hbs-KDEy": 0.3}
+        df = pd.concat(
+            [_bags({m: list(v + 0.01 * rng.random(30)) for m, v in scores.items()}, d) for d in ("d1", "d2", "d3")]
+        )
+        same = df["method"] == "SQS-Hbs-KDEy"
+        df.loc[same, ["acc_err", "winkler"]] = df.loc[df["method"] == "SQS-Hbs", ["acc_err", "winkler"]].to_numpy()
+        mean = _mean(df)
+        counts = main_tables.group_win_tie_loss(df, ["classifier", "dataset"], mean, groups, METRICS)
+        for metric in METRICS:
+            self.assertEqual(counts[("SQS-H", metric)], (3, 0, 0))
+            self.assertEqual(counts[("SQS-H-KDEy", metric)], (0, 0, 3))
+            self.assertEqual(counts[("PQ-KDEy", metric)], (3, 0, 0))
+            self.assertEqual(counts[("PQ", metric)], (0, 0, 3))
+            self.assertEqual(counts[("SQS-Hbs", metric)], (0, 3, 0))
+            self.assertEqual(counts[("SQS-Hbs-KDEy", metric)], (0, 3, 0))
+        latex = main_tables._results_latex_table(
+            df, METRICS, False, ["d1", "d2", "d3"], methods=self.SQS, groups=groups
+        )
+        for outcome in ("Wins", "Ties", "Losses"):
+            self.assertIn(f"{outcome} vs partner", latex)
+        self.assertIn("Avg.\\ rank", latex)
+
     def test_cli_selection(self):
         from types import SimpleNamespace
 
