@@ -392,11 +392,12 @@ class FactoryTest(unittest.TestCase):
                 self.assertIn(name, METHOD_COLORS)
         for base in em.TABLE_TEMPERED_BASES:
             self.assertIn(base, tt.METHOD_LABELS)
-        # user's decision of 2026-11-26: the default (-tcal) methods get the plain labels, the bases are "-untempered"
+        # user's decision of 2026-11-26: the default (-tcal) methods get the plain labels, the bases are "-untempered";
+        # since 2026-11-27 (user's change) the plots label the first three BayCAP-ACC with the estimand as superscript
         for name, family in (
-            ("BayesCAP-tcal", "BayCAP-pop"),
-            ("BayesCAP-real-tcal", "BayCAP-sample"),
-            ("BayesCAP-Hf-real-tcal", "BayCAP-Hf"),
+            ("BayesCAP-tcal", "BayCAP-ACC$^{(\\mathrm{pop})}$"),
+            ("BayesCAP-real-tcal", "BayCAP-ACC$^{(\\mathrm{set})}$"),
+            ("BayesCAP-Hf-real-tcal", "BayCAP-ACC$^{(\\mathrm{hier})}$"),
             ("BayCAP-KDEy-h-inst-cb-tcal-keep", "BayCAP-KDEy"),
         ):
             self.assertEqual(METHOD_PLOT_LABELS[name], family)
@@ -427,7 +428,8 @@ class FactoryTest(unittest.TestCase):
             self.assertIn(name, em.get_method_names())
         # the population method is left out where BayesCAP was
         self.assertEqual(main_tables.MAIN_METHODS_BEFORE_BAYESCAP, main_tables.MAIN_METHODS[:-4] + defaults[1:])
-        self.assertEqual(amplitude_vs_coverage.PLOT_METHODS, list(main_tables.MAIN_METHODS_BEFORE_BAYESCAP))
+        # the coverage vs amplitude plot shows BayCAP-pop again since 2026-11-27 (user's decision)
+        self.assertEqual(sorted(amplitude_vs_coverage.PLOT_METHODS), sorted(main_tables.MAIN_METHODS))
         self.assertNotIn("BayesCAP-tcal", error_split.METHODS)
         self.assertEqual(
             error_split.METHODS,

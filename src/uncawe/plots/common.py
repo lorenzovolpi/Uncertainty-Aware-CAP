@@ -133,9 +133,9 @@ METHOD_PLOT_LABELS = {
     "BayCAP-KDEy-mlp-real-cal": "BayCAP-KDEy-mlp-real-cal",
     "BayCAP-KDEy-mlp-real-cal-tcal": "BayCAP-KDEy-mlp-real-cal-tcal",
     # WP-34, and E5.3 assembled (tables/tcal_methods.py, card WP-33)
-    "BayesCAP-tcal": "BayCAP-pop",
-    "BayesCAP-real-tcal": "BayCAP-sample",
-    "BayesCAP-Hf-real-tcal": "BayCAP-Hf",
+    "BayesCAP-tcal": "BayCAP-ACC$^{(\\mathrm{pop})}$",  # "BayCAP-pop",
+    "BayesCAP-real-tcal": "BayCAP-ACC$^{(\\mathrm{set})}$",  # "BayCAP-sample",
+    "BayesCAP-Hf-real-tcal": "BayCAP-ACC$^{(\\mathrm{hier})}$",  # "BayCAP-Hf",
     "BayCAP-KDEy-h-inst-cb-tcal-keep": "BayCAP-KDEy",
     "BayCAP-KDEy-h-inst-cb-tcal-resel": "BayCAP-KDEy-cb-tcal-resel",
     "BayCAP-KDEy-h-inst-cb-keep": "BayCAP-KDEy-cb-keep",
