@@ -78,6 +78,46 @@ def _mean(df: pd.DataFrame) -> pd.DataFrame:
     return mean
 
 
+class TestBoldAndColours(unittest.TestCase):
+    def setUp(self):
+        rng = np.random.default_rng(5)
+        base = rng.random(40)
+        # A best; B the same as A up to tiny noise (tied); C clearly worse
+        self.scores = {
+            "SQS-H": list(base + 0.1),
+            "PQ": list(base + 0.1 + rng.normal(0, 1e-3, 40)),
+            "DoC": list(base + 2.0),
+        }
+        self.df = _bags(self.scores, "d1")
+
+    def test_bold_is_the_best_and_the_tied_methods_without_daggers(self):
+        methods = list(self.scores)
+        latex = main_tables._results_latex_table(self.df, ("acc_err",), False, ["d1"], methods=methods)
+        self.assertNotIn("\\dag", latex)
+        # the cells of the row, in the order of ``methods``: SQS-H (best) and PQ (tied) in bold, DoC not
+        row = next(line for line in latex.splitlines() if "d1" in line)
+        cells = row.removesuffix(" \\\\").split(" & ")[-len(methods) :]
+        self.assertEqual(["\\bfseries" in c for c in cells], [True, True, False])
+
+    def test_green_to_white_with_the_green_of_the_rank_tables(self):
+        from uncawe.tables import rank
+
+        self.assertEqual(main_tables.MAIN_BEST_RGB, rank.BEST_RGB)
+        colors = main_tables._best_to_sigma_gradient_colors(pd.Series([0.1, 0.15, 0.2, 0.5]), "acc_err", sigma=0.1)
+        self.assertEqual(colors.iloc[0], rank._rank_color(1.0))
+        self.assertEqual(colors.iloc[2], "#ffffff")
+        self.assertEqual(colors.iloc[3], "#ffffff")
+        # halfway: halfway between the green and white, never red
+        middle = [int(colors.iloc[1][i : i + 2], 16) for i in (1, 3, 5)]
+        expected = [round((255 + c) / 2) for c in rank.BEST_RGB]
+        self.assertTrue(all(abs(a - b) <= 1 for a, b in zip(middle, expected)))
+
+    def test_single_metric_table_shows_the_metric_name(self):
+        latex = main_tables._results_latex_table(self.df, ("winkler",), False, ["d1"], methods=list(self.scores))
+        self.assertIn(main_tables.metrics_map["winkler"], latex)
+        self.assertNotIn(main_tables.metrics_map["acc_err"], latex)
+
+
 class TestSummaryRows(unittest.TestCase):
     def setUp(self):
         rng = np.random.default_rng(0)
@@ -201,9 +241,9 @@ class TestSelectedMethods(unittest.TestCase):
         plain = main_tables._cell_styles(mean, METRICS)
         for row in mean.index:
             self.assertEqual([m for m in self.SQS if "bold" in plain.loc[row, (m, "acc_err")]], ["SQS-H"])
-        # the dagger is computed against the best of the group only: clearly different values, so none is marked
+        # no dagger marks since 2026-11-27
         latex = main_tables._results_latex_table(df, METRICS, False, ["d1", "d2"], methods=self.SQS, groups=groups)
-        self.assertNotIn("^\\dagger", latex)
+        self.assertNotIn("\\dag", latex)
         # equal values within a group: the other one is marked
         same = df.copy()
         same.loc[same["method"] == "SQS-H-KDEy", "acc_err"] = same.loc[same["method"] == "SQS-H", "acc_err"].to_numpy()

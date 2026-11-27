@@ -31,7 +31,10 @@ BEST_RGB = (172, 207, 173)
 # BEST_RGB = (138, 154, 91)
 # BEST_RGB = (235, 215, 52)
 WILCOXON_ALPHA = 0.01
-DAGGER_MARK = " $^{\\dag}$"
+# the colour scale of the main tables since 2026-11-27 (user's decision): from the green of the rank tables
+# (tables/rank.py:BEST_RGB) at the best mean of the row to white at one pooled standard deviation from it (before:
+# BEST_RGB to white to WORST_RGB); the other tables that use _gradient_hex keep BEST_RGB and GRADIENT_END
+MAIN_BEST_RGB = (138, 154, 91)
 EMPTY_CELL = "\\multicolumn{1}{c}{-}"
 COLOR_MINMAX = "minmax"
 COLOR_SIGMA_ZSCORE = "sigma_zscore"
@@ -276,16 +279,6 @@ def _format_mean_std(mean: pd.DataFrame, std: pd.DataFrame, show_std: bool = Tru
     return formatted
 
 
-def _apply_significance_markers(table: pd.DataFrame, markers: pd.DataFrame) -> pd.DataFrame:
-    marked = table.copy()
-    for col in marked.columns:
-        marked[col] = [
-            f"{value}{DAGGER_MARK}" if bool(marker) and value else value
-            for value, marker in zip(marked[col], markers[col])
-        ]
-    return marked
-
-
 def _format_value(value: float) -> str:
     return VALUE_FORMAT.format(value)
 
@@ -369,10 +362,20 @@ def _best_to_sigma_gradient_colors(
         return pd.Series("", index=values.index)
 
     if pd.isna(sigma) or np.isclose(sigma, 0):
-        return scores.apply(lambda value: "" if pd.isna(value) else _rgb_hex(BEST_RGB))
+        return scores.apply(lambda value: "" if pd.isna(value) else _green_to_white_hex(1.0))
 
     worst_score = best_score - factor * sigma
-    return scores.apply(lambda value: _gradient_hex(value, worst_score, best_score))
+    return scores.apply(
+        lambda value: "" if pd.isna(value) else _green_to_white_hex((value - worst_score) / (best_score - worst_score))
+    )
+
+
+def _green_to_white_hex(alpha: float) -> str:
+    """``MAIN_BEST_RGB`` at ``alpha=1``, white at ``alpha<=0``, linear in between (the scale of
+    ``tables/rank.py:_rank_color``)."""
+    alpha = float(np.clip(alpha, 0.0, 1.0))
+    green = np.array(MAIN_BEST_RGB, dtype=float) / 255.0
+    return rgb2hex(np.ones(3) * (1.0 - alpha) + green * alpha)
 
 
 def _threshold_colors(values: pd.Series, metric: str) -> pd.Series:
@@ -390,10 +393,12 @@ def _cell_styles(
     sigma_zscores: pd.DataFrame | None = None,
     sigmas: pd.DataFrame | None = None,
     groups: list[list[str]] | None = None,
+    tied: pd.DataFrame | None = None,
 ) -> pd.DataFrame:
     """The background colour of each cell (over the whole row) and the bold of the best value of each row, among all
     the methods or, with ``groups``, within each group of methods (a group with fewer than two values on a row has no
-    bold there)."""
+    bold there); with ``tied`` (cells not significantly different from the best, ``_significance_markers``), those
+    cells are in bold too (user's decision of 2026-11-27, in place of the $^\\dagger$ marks)."""
     styles = pd.DataFrame("", index=mean.index, columns=mean.columns)
 
     for metric in metrics:
@@ -411,6 +416,14 @@ def _cell_styles(
         else:
             for group in groups:
                 _bold_best(styles, metric_values, metric, group, min_values=2)
+
+    if tied is not None:
+        for column in styles.columns:
+            if column[1] not in metrics or column not in tied.columns:
+                continue
+            for row in styles.index:
+                if bool(tied.loc[row, column]) and "font-weight: bold" not in styles.loc[row, column]:
+                    styles.loc[row, column] += " font-weight: bold;"
 
     return styles
 
@@ -631,7 +644,7 @@ def win_tie_loss(
 ) -> dict[tuple[str, str], tuple[int, int, int]]:
     """Per (method, metric), the numbers of rows (classifier and dataset) where the method wins, ties and loses against
     ``reference``: on each row, the two-sided Wilcoxon signed-rank test of the paired per-bag scores at level
-    ``WILCOXON_ALPHA`` (the test of the daggers); a significant difference is a win if the mean of the method is
+    ``WILCOXON_ALPHA`` (the test of the bold ties); a significant difference is a win if the mean of the method is
     better (lower for AE and the Winkler score), a loss otherwise; no significant difference is a tie. Rows where
     either method has no score are left out. The reference itself gets no entry."""
     counts = {(method, metric): [0, 0, 0] for method in methods if method != reference for metric in metrics}
@@ -751,9 +764,11 @@ def _results_latex_table(
 ) -> str:
     """LaTeX of a main table; the columns are the methods of the main tables plus ``include``, or ``methods`` in
     their order if given (``tables/ac_cbpe.py``), restricted to those with results in ``df``; ``wtl=False`` leaves out
-    the rows of wins, ties and losses (``tables/binary.py``), keeping the average rank. With ``groups`` (lists of
-    methods, user's request of 2026-11-27), the bold and the $^\\dagger$ marks are computed within each group instead
-    of over the whole row (e.g. the PACC and KDEy versions of each SQS method), and the rows of wins, ties and losses
+    the rows of wins, ties and losses (``tables/binary.py``), keeping the average rank. In bold: the best mean of each
+    row and the means not significantly different from it (two-sided Wilcoxon signed-rank test of the paired per-bag
+    scores at ``WILCOXON_ALPHA``; user's decision of 2026-11-27, which drops the $^\\dagger$ marks). With ``groups``
+    (lists of methods, user's request of 2026-11-27), the bold is computed within each group instead of over the whole
+    row (e.g. the PACC and KDEy versions of each SQS method), and the rows of wins, ties and losses
     count, for each method of a group of two, the rows where it is significantly better than, not different from and
     worse than the other one; colours and average ranks stay over the row."""
     row_levels = _row_levels(df)
@@ -777,9 +792,8 @@ def _results_latex_table(
         significance_markers = pd.DataFrame(False, index=mean.index, columns=mean.columns)
         for group in groups:
             significance_markers |= _significance_markers(df, row_levels, mean, group, metrics)
-    table = _apply_significance_markers(table, significance_markers)
     sigma_zscores, sigmas = _metric_sigma_context(df, row_levels, mean, methods, metrics)
-    styles = _cell_styles(mean, metrics, sigma_zscores, sigmas, groups)
+    styles = _cell_styles(mean, metrics, sigma_zscores, sigmas, groups, tied=significance_markers)
     # win/tie/loss against WTL_REFERENCE and average rank under the results (user's decision of 2026-11-24); with groups
     # of two methods, against the other method of the group (user's request of 2026-11-27)
     versus = None
@@ -816,7 +830,8 @@ def _render_latex_table(
         multicol_align="c|",
         convert_css=True,
     )
-    latex = _hide_latex_header_names(latex, methods, metrics, show_metric_names=len(metrics) > 1)
+    # the metric name also over a single metric, as in the rank tables (one main table per metric since 2026-11-27)
+    latex = _hide_latex_header_names(latex, methods, metrics, show_metric_names=True)
     if summary_lines:
         head, tail = latex.rsplit("\\bottomrule", 1)
         latex = head + "\n".join(summary_lines) + "\n\\bottomrule" + tail
@@ -1163,22 +1178,25 @@ def gen_tables(pargs):
         methods = _selected_methods(pargs)
         df, dataset_order = load_table_frame(main_base_dir, domain, acc, classifiers, include, methods=methods)
 
-        tbl = _results_latex_table(
-            df, metrics, pargs.show_std, dataset_order, include, methods=methods, groups=_selected_groups(pargs)
-        )
-        tabular_filename = f"{name}.tex"
-        with open(os.path.join(tabular_dir, tabular_filename), "w") as f:
-            f.write(tbl)
-
-        # tbls.append(tbl)
-        document_tables.append(
-            (
-                f"tabular/{tabular_filename}",
-                f"{_escape_latex_text(acc)} results on {_escape_latex_text(domain)} datasets.",
-                f"tab:{experiment}-{domain}-{acc}",
+        # one table per metric (user's decision of 2026-11-27): main_<domain>_<acc>_<metric>.tex
+        for metric in metrics:
+            tbl = _results_latex_table(
+                df, (metric,), pargs.show_std, dataset_order, include, methods=methods, groups=_selected_groups(pargs)
             )
-        )
-        print(f"table {name} genned")
+            tabular_filename = f"{name}_{metric}.tex"
+            with open(os.path.join(tabular_dir, tabular_filename), "w") as f:
+                f.write(tbl)
+
+            document_tables.append(
+                (
+                    f"tabular/{tabular_filename}",
+                    f"{metrics_map[metric]} of {_escape_latex_text(acc)} results on {_escape_latex_text(domain)} "
+                    "datasets: mean over the bags; in bold, the best and the methods not significantly different from "
+                    f"it (Wilcoxon, $\\alpha={WILCOXON_ALPHA:g}$).",
+                    f"tab:{experiment}-{domain}-{acc}-{metric}",
+                )
+            )
+        print(f"tables {name}_<metric> genned")
 
     if not document_tables:
         raise RuntimeError(f"No tables generated for domain={domain!r}.")

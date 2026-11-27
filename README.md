@@ -150,7 +150,7 @@ Output di default:
 
 ```text
 <OUT_DIR>/uncawe/tables/main/main_<domain>.tex
-<OUT_DIR>/uncawe/tables/main/tabular/main_<domain>_<acc_name>.tex
+<OUT_DIR>/uncawe/tables/main/tabular/main_<domain>_<acc_name>_<metric>.tex
 <OUT_DIR>/uncawe/tables/main/main_<domain>.pdf
 ```
 

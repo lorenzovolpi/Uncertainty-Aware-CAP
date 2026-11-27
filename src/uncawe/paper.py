@@ -132,7 +132,12 @@ SCORES = ("acc_err", "winkler")
 
 ARTEFACTS = (
     # main table: one tabular per accuracy measure
-    *(Artefact("tables", f"tables/main/tabular/main_classic_{acc}.tex", MAIN) for acc in ACC_NAMES),
+    # one tabular per accuracy measure and score (user's decision of 2026-11-27)
+    *(
+        Artefact("tables", f"tables/main/tabular/main_classic_{acc}_{score}.tex", MAIN)
+        for acc in ACC_NAMES
+        for score in SCORES
+    ),
     # rank tables: one tabular per accuracy measure and score
     *(
         Artefact("tables", f"tables/rank/tabular/main_classic_{acc}_rank_{score}.tex", RANK)
