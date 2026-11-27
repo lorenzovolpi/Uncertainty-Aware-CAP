@@ -175,6 +175,42 @@ class TestSelectedMethods(unittest.TestCase):
         ranks = main_tables.average_ranks(mean, self.SQS, METRICS)
         self.assertTrue(np.isfinite(ranks[("SQS-Hbs-KDEy", "acc_err")]))
 
+    def test_bold_and_daggers_within_groups(self):
+        groups = [self.SQS[i : i + 2] for i in (0, 2, 4)]
+        # PACC versions far better than KDEy on SQS-H, worse on PQ; SQS-Hbs-KDEy missing on d2
+        scores = {"SQS-H": 0.1, "SQS-H-KDEy": 0.5, "PQ": 0.9, "PQ-KDEy": 0.6, "SQS-Hbs": 0.3, "SQS-Hbs-KDEy": 0.2}
+        rng = np.random.default_rng(4)
+        df = pd.concat(
+            [
+                _bags({m: list(v + 0.01 * rng.random(30)) for m, v in scores.items()}, "d1"),
+                _bags({m: list(v + 0.01 * rng.random(30)) for m, v in scores.items() if m != "SQS-Hbs-KDEy"}, "d2"),
+            ]
+        )
+        mean = _mean(df)
+        styles = main_tables._cell_styles(mean, METRICS, groups=groups)
+        for row in mean.index:
+            is_bold = {m: "bold" in styles.loc[row, (m, "acc_err")] for m in self.SQS}
+            self.assertTrue(is_bold["SQS-H"] and not is_bold["SQS-H-KDEy"])
+            self.assertTrue(is_bold["PQ-KDEy"] and not is_bold["PQ"])
+            if row[1] == "d1":
+                self.assertTrue(is_bold["SQS-Hbs-KDEy"] and not is_bold["SQS-Hbs"])
+            else:
+                # no bold in a group with a single value
+                self.assertFalse(is_bold["SQS-Hbs"])
+        # without groups, one bold per row (SQS-H, the best of the row)
+        plain = main_tables._cell_styles(mean, METRICS)
+        for row in mean.index:
+            self.assertEqual([m for m in self.SQS if "bold" in plain.loc[row, (m, "acc_err")]], ["SQS-H"])
+        # the dagger is computed against the best of the group only: clearly different values, so none is marked
+        latex = main_tables._results_latex_table(df, METRICS, False, ["d1", "d2"], methods=self.SQS, groups=groups)
+        self.assertNotIn("^\\dagger", latex)
+        # equal values within a group: the other one is marked
+        same = df.copy()
+        same.loc[same["method"] == "SQS-H-KDEy", "acc_err"] = same.loc[same["method"] == "SQS-H", "acc_err"].to_numpy()
+        same_mean = _mean(same)
+        markers = main_tables._significance_markers(same, ["classifier", "dataset"], same_mean, groups[0], METRICS)
+        self.assertTrue(markers[("SQS-H-KDEy", "acc_err")].all() or markers[("SQS-H", "acc_err")].all())
+
     def test_cli_selection(self):
         from types import SimpleNamespace
 
@@ -186,6 +222,11 @@ class TestSelectedMethods(unittest.TestCase):
         with self.assertRaises(ValueError):
             main_tables._selected_methods(SimpleNamespace(methods=["nope"], include=None, table_dir=None))
         self.assertIsNone(main_tables._selected_methods(SimpleNamespace(methods=None, include=None, table_dir=None)))
+        grouped = SimpleNamespace(methods=None, include=None, table_dir=None, groups=["SQS-H,SQS-H-KDEy", "PQ,PQ-KDEy"])
+        self.assertEqual(main_tables._selected_groups(grouped), [["SQS-H", "SQS-H-KDEy"], ["PQ", "PQ-KDEy"]])
+        self.assertEqual(main_tables._selected_methods(grouped), ["SQS-H", "SQS-H-KDEy", "PQ", "PQ-KDEy"])
+        with self.assertRaises(ValueError):
+            main_tables._selected_methods(SimpleNamespace(methods=["PQ"], include=None, table_dir=None, groups=["PQ"]))
 
 
 class TestIncludedMethods(unittest.TestCase):

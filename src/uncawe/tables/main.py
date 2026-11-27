@@ -389,7 +389,11 @@ def _cell_styles(
     metrics: tuple[str, ...],
     sigma_zscores: pd.DataFrame | None = None,
     sigmas: pd.DataFrame | None = None,
+    groups: list[list[str]] | None = None,
 ) -> pd.DataFrame:
+    """The background colour of each cell (over the whole row) and the bold of the best value of each row, among all
+    the methods or, with ``groups``, within each group of methods (a group with fewer than two values on a row has no
+    bold there)."""
     styles = pd.DataFrame("", index=mean.index, columns=mean.columns)
 
     for metric in metrics:
@@ -402,16 +406,29 @@ def _cell_styles(
                 if color:
                     styles.loc[dataset, (method, metric)] = f"background-color: {color}; color: {_text_color(color)};"
 
-        best_values = metric_values.min(axis=1) if LOWER_IS_BETTER[metric] else metric_values.max(axis=1)
-
-        for dataset, best_value in best_values.items():
-            if pd.isna(best_value):
-                continue
-            best_mask = np.isclose(metric_values.loc[dataset], best_value)
-            for method in metric_values.columns[best_mask]:
-                styles.loc[dataset, (method, metric)] += " font-weight: bold;"
+        if groups is None:
+            _bold_best(styles, metric_values, metric, list(metric_values.columns), min_values=1)
+        else:
+            for group in groups:
+                _bold_best(styles, metric_values, metric, group, min_values=2)
 
     return styles
+
+
+def _bold_best(styles: pd.DataFrame, metric_values: pd.DataFrame, metric: str, methods: list[str], min_values: int):
+    """Bold, on each row, the best value of ``metric`` among ``methods`` (all of them on a tie), where at least
+    ``min_values`` of them have a value."""
+    values = metric_values.reindex(columns=[m for m in methods if m in metric_values.columns])
+    if values.empty:
+        return
+    best_values = values.min(axis=1) if LOWER_IS_BETTER[metric] else values.max(axis=1)
+    counts = values.notna().sum(axis=1)
+    for row, best_value in best_values.items():
+        if pd.isna(best_value) or counts[row] < min_values:
+            continue
+        best_mask = np.isclose(values.loc[row].to_numpy(dtype=float), best_value)
+        for method in values.columns[best_mask]:
+            styles.loc[row, (method, metric)] += " font-weight: bold;"
 
 
 def _metric_colors(
@@ -579,7 +596,7 @@ def _significance_markers(
 
 
 def _best_method(values: pd.Series, metric: str, methods: list[str]) -> str | None:
-    values = values.dropna()
+    values = values.reindex([m for m in methods if m in values.index]).dropna()
     if values.empty:
         return None
 
@@ -705,10 +722,14 @@ def _results_latex_table(
     include: tuple[str, ...] = (),
     methods: list[str] | None = None,
     wtl: bool = True,
+    groups: list[list[str]] | None = None,
 ) -> str:
     """LaTeX of a main table; the columns are the methods of the main tables plus ``include``, or ``methods`` in
     their order if given (``tables/ac_cbpe.py``), restricted to those with results in ``df``; ``wtl=False`` leaves out
-    the rows of wins, ties and losses (``tables/binary.py``), keeping the average rank."""
+    the rows of wins, ties and losses (``tables/binary.py``), keeping the average rank. With ``groups`` (lists of
+    methods, user's request of 2026-11-27), the bold and the $^\\dagger$ marks are computed within each group instead
+    of over the whole row (e.g. the PACC and KDEy versions of each SQS method); colours and average ranks stay over the
+    row."""
     row_levels = _row_levels(df)
     stats = df.groupby(row_levels + ["method"], sort=False)[list(metrics)].agg(["mean", "std"])
     mean = stats.xs("mean", axis=1, level=1).unstack("method").swaplevel(0, 1, axis=1)
@@ -723,10 +744,16 @@ def _results_latex_table(
     mean = mean.reindex(columns=columns)
     std = std.reindex(columns=columns)
     table = _format_mean_std(mean, std, show_std)
-    significance_markers = _significance_markers(df, row_levels, mean, methods, metrics)
+    if groups is None:
+        significance_markers = _significance_markers(df, row_levels, mean, methods, metrics)
+    else:
+        groups = [[m for m in group if m in methods] for group in groups]
+        significance_markers = pd.DataFrame(False, index=mean.index, columns=mean.columns)
+        for group in groups:
+            significance_markers |= _significance_markers(df, row_levels, mean, group, metrics)
     table = _apply_significance_markers(table, significance_markers)
     sigma_zscores, sigmas = _metric_sigma_context(df, row_levels, mean, methods, metrics)
-    styles = _cell_styles(mean, metrics, sigma_zscores, sigmas)
+    styles = _cell_styles(mean, metrics, sigma_zscores, sigmas, groups)
     # win/tie/loss against WTL_REFERENCE and average rank under the results (user's decision of 2026-11-24)
     wtl = win_tie_loss(df, row_levels, mean, methods, metrics) if wtl and WTL_REFERENCE in methods else None
     summary = _summary_lines(wtl, average_ranks(mean, methods, metrics), methods, metrics, len(row_levels))
@@ -1006,10 +1033,21 @@ def _included(pargs) -> tuple[str, ...]:
     return include
 
 
+def _selected_groups(pargs) -> list[list[str]] | None:
+    """The groups of ``--groups`` (each a comma-separated list of methods), or ``None``."""
+    groups = getattr(pargs, "groups", None)
+    return [group.split(",") for group in groups] if groups else None
+
+
 def _selected_methods(pargs) -> list[str] | None:
-    """The exact columns of ``--methods``, in their order (``None`` without it: the main-table methods plus
-    ``--include``)."""
+    """The exact columns of ``--methods``, in their order, or the methods of ``--groups`` in their order (``None``
+    without either: the main-table methods plus ``--include``)."""
     methods = getattr(pargs, "methods", None)
+    groups = _selected_groups(pargs)
+    if groups is not None:
+        if methods:
+            raise ValueError("--methods and --groups are exclusive.")
+        methods = [method for group in groups for method in group]
     if not methods:
         return None
     if _included(pargs):
@@ -1092,7 +1130,9 @@ def gen_tables(pargs):
         methods = _selected_methods(pargs)
         df, dataset_order = load_table_frame(main_base_dir, domain, acc, classifiers, include, methods=methods)
 
-        tbl = _results_latex_table(df, metrics, pargs.show_std, dataset_order, include, methods=methods)
+        tbl = _results_latex_table(
+            df, metrics, pargs.show_std, dataset_order, include, methods=methods, groups=_selected_groups(pargs)
+        )
         tabular_filename = f"{name}.tex"
         with open(os.path.join(tabular_dir, tabular_filename), "w") as f:
             f.write(tbl)
@@ -1155,6 +1195,14 @@ if __name__ == "__main__":
         default=None,
         help=f"Exactly these methods, in this order, in place of those of the main tables (exclusive with "
         f"--include; output under main/{METHODS_DIR}/); a pair without results of a method shows -",
+    )
+    parser.add_argument(
+        "--groups",
+        nargs="+",
+        default=None,
+        help="Groups of methods, each a comma-separated list (e.g. SQS-H,SQS-H-KDEy PQ,PQ-KDEy): the columns are their "
+        "methods in this order, and the bold and the dagger marks are computed within each group (exclusive with "
+        f"--methods and --include; output under main/{METHODS_DIR}/)",
     )
     parser.add_argument(
         "--table-dir",
