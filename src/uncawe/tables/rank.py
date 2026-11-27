@@ -229,9 +229,9 @@ def _wilcoxon_not_significantly_different(best_ranks: pd.Series, method_ranks: p
     return bool(np.isfinite(pvalue) and pvalue >= WILCOXON_ALPHA)
 
 
-def _rank_latex_table(df: pd.DataFrame, metrics: tuple[str, ...] = METRICS, methods: list[str] | None = None) -> str:
-    """The rank table of ``df``; ``methods`` gives the columns and their order (default ``_methods()``), and must
-    include every method of ``df``, since all of them are ranked."""
+def _rank_parts(df: pd.DataFrame, metrics: tuple[str, ...], methods: list[str] | None):
+    """The methods shown, and the formatted cells (with the $^\\dagger$ marks) and the styles of the mean ranks, with
+    (method, metric) columns and one row per classifier."""
     dataset_ranks = _dataset_rank_values(df, metrics)
     mean_rank = _rank_mean_values(dataset_ranks)
     ranked = mean_rank.columns.get_level_values("method")
@@ -251,7 +251,13 @@ def _rank_latex_table(df: pd.DataFrame, metrics: tuple[str, ...] = METRICS, meth
     significance_markers = _significance_markers(dataset_ranks, mean_rank, methods, metrics)
     table = _apply_significance_markers(table, significance_markers)
     styles = _rank_cell_styles(mean_rank, metrics)
+    return methods, table, styles
 
+
+def _rank_latex_table(df: pd.DataFrame, metrics: tuple[str, ...] = METRICS, methods: list[str] | None = None) -> str:
+    """The rank table of ``df`` with the metrics side by side; ``methods`` gives the columns and their order (default
+    ``_methods()``), and must include every method of ``df``, since all of them are ranked."""
+    methods, table, styles = _rank_parts(df, metrics, methods)
     table = main_tables._to_display_column_order(table, methods, metrics)
     styles = main_tables._to_display_column_order(styles, methods, metrics)
     latex_columns = main_tables._latex_display_columns(table.columns)
@@ -267,6 +273,52 @@ def _rank_latex_table(df: pd.DataFrame, metrics: tuple[str, ...] = METRICS, meth
     )
     # one metric per table since 2026-11-24 (user's decision): its name heads the columns, above the method families
     return _hide_latex_header_names(latex, methods, metrics, show_metric_names=True)
+
+
+def _stacked_rank_latex_table(
+    df: pd.DataFrame, metrics: tuple[str, ...] = METRICS, methods: list[str] | None = None
+) -> str:
+    """The rank table of ``df`` with the metrics stacked (user's decision of 2026-11-28): one block of rows per metric
+    (AE above, the Winkler score below), each with one row per classifier, and the method columns once; the first
+    column holds the metric name, rotated counter-clockwise over the rows of its block. Ranks, colours, bold and
+    $^\\dagger$ marks are computed per metric, as in :func:`_rank_latex_table`."""
+    methods, table, styles = _rank_parts(df, metrics, methods)
+    tables, style_blocks = [], []
+    for metric in metrics:
+        label = f"\\rotatebox[origin=c]{{90}}{{{main_tables.metrics_map[metric]}}}"
+        block = table.xs(metric, axis=1, level="metric").reindex(columns=methods)
+        block_styles = styles.xs(metric, axis=1, level="metric").reindex(columns=methods)
+        index = pd.MultiIndex.from_product([[label], block.index], names=[None, None])
+        block.index = index
+        block_styles.index = index
+        tables.append(block)
+        style_blocks.append(block_styles)
+    stacked = pd.concat(tables)
+    stacked_styles = pd.concat(style_blocks)
+    labels = [main_tables._escape_latex_text(main_tables.METHOD_LATEX_LABELS.get(m, m)) for m in methods]
+    stacked.columns = labels
+    stacked_styles.columns = labels
+
+    latex = stacked.style.apply(lambda _: stacked_styles, axis=None).to_latex(
+        column_format="l" + _latex_column_format(methods, (metrics[0],)),
+        hrules=True,
+        clines="skip-last;data",
+        multirow_align="c",
+        convert_css=True,
+    )
+    lines = latex.splitlines()
+    head = lines.index("\\toprule")
+    n_columns = 2 + len(methods)
+    header = [
+        main_tables._method_family_header_line(2, methods, (metrics[0],)),
+        f"\\cmidrule(l){{3-{n_columns}}}",
+        main_tables._protect_numeric_header_cells(lines[head + 1], 2, methods, (metrics[0],)),
+    ]
+    lines = lines[: head + 1] + header + lines[head + 2 :]
+    # no rule before the bottom rule; the rule between the blocks of two metrics spans the whole table
+    lines = main_tables._drop_cmidrule_before_bottomrule(lines)
+    lines = ["\\midrule" if line.startswith("\\cline{1-") else line for line in lines]
+    return "\n".join(lines) + "\n"
 
 
 def _metric_cmidrules(n_methods: int, n_metrics: int) -> str:
@@ -425,25 +477,26 @@ def gen_tables(pargs):
         if df.empty:
             continue
 
-        # one table per metric (user's decision of 2026-11-24): first AE, then the Winkler score
-        for metric in metrics:
-            name = f"{EXPERIMENT}_{domain}_{acc_name}_rank_{metric}"
-            table = _rank_latex_table(df, (metric,), methods)
-            tabular_filename = f"{name}.tex"
-            with open(os.path.join(tabular_dir, tabular_filename), "w") as f:
-                f.write(table)
+        # one table per accuracy measure with the metrics stacked, AE above and the Winkler score below (user's
+        # decision of 2026-11-28; one table per metric from 2026-11-24, the metrics side by side before)
+        name = f"{EXPERIMENT}_{domain}_{acc_name}_rank"
+        table = _stacked_rank_latex_table(df, metrics, methods)
+        tabular_filename = f"{name}.tex"
+        with open(os.path.join(tabular_dir, tabular_filename), "w") as f:
+            f.write(table)
 
-            document_tables.append(
+        metric_names = " and ".join(main_tables.metrics_map[metric] for metric in metrics)
+        document_tables.append(
+            (
+                f"tabular/{tabular_filename}",
                 (
-                    f"tabular/{tabular_filename}",
-                    (
-                        f"Mean rank by {main_tables.metrics_map[metric]} of {_escape_latex_text(acc_name)} results on "
-                        f"{_escape_latex_text(domain)} datasets."
-                    ),
-                    f"tab:{EXPERIMENT}-{domain}-{acc_name}-rank-{metric}",
-                )
+                    f"Mean rank by {metric_names} of {_escape_latex_text(acc_name)} results on "
+                    f"{_escape_latex_text(domain)} datasets."
+                ),
+                f"tab:{EXPERIMENT}-{domain}-{acc_name}-rank",
             )
-            print(f"table {name} genned")
+        )
+        print(f"table {name} genned")
 
     if not document_tables:
         raise RuntimeError(f"No rank tables generated for domain={domain!r}.")

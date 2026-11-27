@@ -62,6 +62,38 @@ class TestRankTable(unittest.TestCase):
             both.xs("winkler", axis=1, level="metric"), alone.xs("winkler", axis=1, level="metric")
         )
 
+    def test_stacked_table_ae_above_w(self):
+        methods = rank._methods()
+        df = pd.concat([_results(methods), _results(methods).assign(classifier="kNN")])
+        n = len(methods)
+        ours = n - 4
+        latex = rank._stacked_rank_latex_table(df, rank.METRICS, methods)
+        value = f"{{w{{c}}{{{rank.VALUE_COLUMN_WIDTH}}}}}"
+        # two index columns (metric, classifier), the methods once
+        self.assertIn(f"{{ll*{{4}}{value}|*{{{ours}}}{value}}}", latex)
+        self.assertEqual(latex.count("\\rotatebox{90}{AC}"), 1)
+        self.assertIn(
+            f" &  & \\multicolumn{{4}}{{c|}}{{Baseline methods}} & \\multicolumn{{{ours}}}{{c}}{{Our methods}} \\\\",
+            latex,
+        )
+        # the metric names, rotated counter-clockwise over the rows of their block, AE first
+        ae = latex.index("\\rotatebox[origin=c]{90}{$\\mathrm{AE}$}")
+        w = latex.index("\\rotatebox[origin=c]{90}{$\\mathcal{W}$}")
+        self.assertLess(ae, w)
+        n_classifiers = df["classifier"].nunique()
+        self.assertIn(
+            f"\\multirow[c]{{{n_classifiers}}}{{*}}{{\\rotatebox[origin=c]{{90}}{{$\\mathrm{{AE}}$}}}}", latex
+        )
+        # a full rule between the two blocks, none before the bottom rule
+        self.assertEqual(latex[ae:w].count("\\midrule"), 1)
+        self.assertEqual(latex[w:].count("\\midrule"), 0)
+        self.assertNotIn("\\cline", latex)
+        # the cells of each block are those of the table of its metric alone
+        for metric in rank.METRICS:
+            alone = rank._rank_latex_table(df, (metric,), methods)
+            first = next(line for line in alone.splitlines() if line.startswith("LR & "))
+            self.assertIn(first.removeprefix("LR & "), latex)
+
     def test_metric_rules_span_the_columns_of_each_metric(self):
         self.assertEqual(rank._metric_cmidrules(6, 2), "\\cmidrule(r){2-7}\\cmidrule(l){8-13}")
 

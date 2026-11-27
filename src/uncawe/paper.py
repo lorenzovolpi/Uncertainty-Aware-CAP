@@ -138,12 +138,8 @@ ARTEFACTS = (
         for acc in ACC_NAMES
         for score in SCORES
     ),
-    # rank tables: one tabular per accuracy measure and score
-    *(
-        Artefact("tables", f"tables/rank/tabular/main_classic_{acc}_rank_{score}.tex", RANK)
-        for acc in ACC_NAMES
-        for score in SCORES
-    ),
+    # rank tables: one tabular per accuracy measure, AE above and W below (user's decision of 2026-11-28)
+    *(Artefact("tables", f"tables/rank/tabular/main_classic_{acc}_rank.tex", RANK) for acc in ACC_NAMES),
     # tau chosen per pair on calibration bags (E5.3), compact table: one tabular per accuracy measure
     *(Artefact("tables", f"tables/tau_select/tabular/tau_select_compact_{acc}.tex", TAU_SELECT) for acc in ACC_NAMES),
     # coverage and amplitude: one tabular per accuracy measure (user's decision of 2026-11-25)
