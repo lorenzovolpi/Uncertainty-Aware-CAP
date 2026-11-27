@@ -1,8 +1,10 @@
 """Coverage and amplitude of the main-table methods, per classifier and dataset (decided on 2026-11-18).
 
 The table has the structure of the main table (``tables/main.py``): one row per classifier and dataset, one column
-group per score and, within it, the baselines and the other methods of ``MAIN_METHODS`` except the population BayCAP (``BayesCAP-tcal`` since 2026-11-26, ``BayesCAP`` before; ``MAIN_METHODS_BEFORE_BAYESCAP``). Each cell is the mean over
-the bags of the pair of:
+group per score and, within it, the baselines and the other methods of ``MAIN_METHODS``, in the order of the main
+table; the population BayCAP (BayCAP-pop, ``BayesCAP-tcal``) is shown since 2026-11-27 (user's decision; left out from
+2026-11-23 to 2026-11-27). Its interval targets the population table $C\\operatorname{diag}(\\pi)$ and, like every
+method here, is scored against the realised table. Each cell is the mean over the bags of the pair of:
 
 - the coverage $\\mathcal C$: the share of bags whose interval contains the accuracy of the realised table of the
   bag (``true_cts``);
@@ -117,13 +119,8 @@ def latex_table(df: pd.DataFrame, dataset_order: list[str] | None = None) -> str
     mean = mean.swaplevel(0, 1, axis=1)
     mean.columns = mean.columns.set_names(["method", "metric"])
 
-    # the methods of the main table without the population BayCAP (BayesCAP until 2026-11-26, BayesCAP-tcal since),
-    # shown there since 2026-11-23 (user's decision of 2026-11-23)
-    methods = [
-        m
-        for m in main_tables.table_method_names()
-        if m in main_tables.MAIN_METHODS_BEFORE_BAYESCAP and m in mean.columns.get_level_values("method")
-    ]
+    # the methods of the main table, in its order, BayCAP-pop included since 2026-11-27 (user's decision)
+    methods = [m for m in main_tables.table_method_names() if m in mean.columns.get_level_values("method")]
     mean = mean.reindex(
         index=main_tables._ordered_row_index(mean.index, dataset_order),
         columns=main_tables._ordered_columns(methods, METRICS),

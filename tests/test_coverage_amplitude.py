@@ -1,3 +1,4 @@
+import re
 import unittest
 
 import numpy as np
@@ -7,8 +8,8 @@ from uncawe.tables import coverage_amplitude as ca
 from uncawe.tables import main as main_tables
 
 METHODS = list(main_tables.MAIN_METHODS)
-# the coverage/amplitude table shows the methods of the main table without the population BayCAP (BayesCAP-tcal)
-N = len(main_tables.MAIN_METHODS_BEFORE_BAYESCAP)
+# the coverage/amplitude table shows the methods of the main table, BayCAP-pop (BayesCAP-tcal) included
+N = len(main_tables.MAIN_METHODS)
 
 
 def _frame(coverage: dict[str, float], amplitude: dict[str, float]) -> pd.DataFrame:
@@ -26,6 +27,21 @@ def _frame(coverage: dict[str, float], amplitude: dict[str, float]) -> pd.DataFr
                 }
             )
     return pd.DataFrame(rows)
+
+
+def _frame_scores() -> pd.DataFrame:
+    """Two bags per method on one pair, with AE and Winkler scores (for the main table)."""
+    return pd.DataFrame(
+        [
+            {"classifier": "LR", "dataset": "d1", "method": m, "acc_err": 0.1 + i, "winkler": 0.1 + i}
+            for m in METHODS
+            for i in range(2)
+        ]
+    )
+
+
+def _method_headers(latex: str) -> list[str]:
+    return re.findall(r"\\rotatebox\{90\}\{(.*?)\}\}", latex)
 
 
 class TestCoverageAmplitude(unittest.TestCase):
@@ -80,6 +96,14 @@ class TestCoverageAmplitude(unittest.TestCase):
         # coverage 0.80 is 0.15 away: white; 0.93 is in the band: green
         self.assertIn("#ffffff", styles.loc[row, ("DoC", "coverage")])
         self.assertIn(ca.GREEN, styles.loc[row, ("PQ", "coverage")])
+
+    def test_methods_in_the_order_of_the_main_table_with_baycap_pop(self):
+        latex = ca.latex_table(_frame(dict.fromkeys(METHODS, 0.95), dict.fromkeys(METHODS, 0.1)), ["d1"])
+        main = main_tables._results_latex_table(_frame_scores(), ("acc_err",), False, ["d1"])
+        self.assertIn(main_tables.MAIN_POPULATION_METHOD, main_tables.MAIN_METHODS)
+        self.assertEqual(len(_method_headers(main)), N)
+        self.assertEqual(_method_headers(latex)[:N], _method_headers(main))
+        self.assertIn("\\bcappop", _method_headers(latex))
 
     def test_one_prints_with_two_decimals_as_text(self):
         self.assertEqual(ca._cell_text(0.95), "0.950")
