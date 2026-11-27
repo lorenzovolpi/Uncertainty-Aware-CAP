@@ -48,9 +48,9 @@ from uncawe.plots.common import dataset_bars, font_size
 from uncawe.tables.target_size_scores import CHECK_DATASET, SHORT_LABELS, compute, load_results, part_rows
 
 FIGURES = {"u-scores": "a", "v-scores": "b"}
-# the SQS methods with PACC as quantifier, left out by default since 2026-11-26 (user's decision): the figures show
-# their KDEy versions (card WP-36), the SQS methods of main
-DEFAULT_EXCLUDE = ("SQS-H", "SQS-Hbs", "PQ")
+# no method left out by default (user's decision of 2026-11-27, after card WP-36; on 2026-11-26 the SQS methods with PACC were, in favour of their KDEy
+# versions of card WP-36, which E4.4 no longer runs)
+DEFAULT_EXCLUDE = ()
 METHOD_COLORS = {
     "BayesCAP-Hf-real": "#1f77b4",
     "BayCAP-KDEy-h-inst": "#d62728",
@@ -61,13 +61,13 @@ METHOD_COLORS = {
     "BayesCAP-Hf-real-tcal": "#17becf",
     "BayCAP-KDEy-h-inst-cb-tcal-keep": "#bcbd22",
     "BayCAP-KDEy-h-inst-cb-tcal-resel": "#dbdb8d",
-    # card WP-36: the SQS methods with KDEy take the colours of the PACC versions, which get lighter ones
-    "SQS-H-KDEy": "#2ca02c",
-    "SQS-Hbs-KDEy": "#ff7f0e",
-    "PQ-KDEy": "#9467bd",
-    "SQS-H": "#98df8a",
-    "SQS-Hbs": "#ffbb78",
-    "PQ": "#c5b0d5",
+    # the SQS methods with PACC keep their colours, the KDEy versions (card WP-36) get lighter ones (user's decision of 2026-11-27, after card WP-36)
+    "SQS-H": "#2ca02c",
+    "SQS-Hbs": "#ff7f0e",
+    "PQ": "#9467bd",
+    "SQS-H-KDEy": "#98df8a",
+    "SQS-Hbs-KDEy": "#ffbb78",
+    "PQ-KDEy": "#c5b0d5",
     "SQS-B": "#8c564b",
 }
 LEVEL_TICKS = {
@@ -216,8 +216,8 @@ def parse_args(argv: list[str] | None = None):
         choices=(CHECK_DATASET,),
         help=f"Means over the pairs without {CHECK_DATASET} (the check of E4.4b)",
     )
-    # the paper leaves SQS-B out (uncawe/paper.py, user's decision of 2026-11-25); since 2026-11-26 the SQS methods with
-    # PACC are left out by default (DEFAULT_EXCLUDE; their KDEy versions, WP-36, are drawn)
+    # the paper leaves SQS-B out (uncawe/paper.py, user's decision of 2026-11-25); DEFAULT_EXCLUDE is empty again since
+    # 2026-11-27 (on 2026-11-26 it left out the SQS methods with PACC)
     parser.add_argument(
         "--exclude-methods", nargs="*", choices=E44_METHODS, default=list(DEFAULT_EXCLUDE), help="Methods not drawn"
     )

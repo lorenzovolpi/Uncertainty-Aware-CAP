@@ -133,9 +133,7 @@ class TestMethods(unittest.TestCase):
                 "SQS-B",
             },
         )
-        self.assertEqual(
-            {t.method_name for t in regular}, {"SQS-H", "SQS-Hbs", "PQ", "SQS-H-KDEy", "SQS-Hbs-KDEy", "PQ-KDEy"}
-        )
+        self.assertEqual({t.method_name for t in regular}, {"SQS-H", "SQS-Hbs", "PQ"})
 
     def test_kdey_methods_of_e44_since_wp33(self):
         # the per-instance methods in place of BayCAP-KDEy-mlp-real, which stays a method of E4.2 only
@@ -149,13 +147,9 @@ class TestMethods(unittest.TestCase):
                 "BayesCAP-Hf-real-tcal",
                 "BayCAP-KDEy-h-inst-cb-tcal-keep",
                 "BayCAP-KDEy-h-inst-cb-tcal-resel",
-                # WP-36: each SQS method with KDEy after its PACC version
                 "SQS-H",
-                "SQS-H-KDEy",
                 "SQS-Hbs",
-                "SQS-Hbs-KDEy",
                 "PQ",
-                "PQ-KDEy",
                 "SQS-B",
             ),
         )
@@ -410,8 +404,7 @@ class TestScores(unittest.TestCase):
         self.assertEqual(b.shape, (3 * 2 * 3, 9))
         levels = [index[2] for index in b.index]
         self.assertIn("1/4$^*$", levels)
-        # PQ, the PACC version, names its quantifier since WP-36
-        self.assertIn("SQS-S-PACC", {index[0] for index in a.index})
+        self.assertIn("SQS-S", {index[0] for index in a.index})
 
     def test_tables_and_plots_are_written(self):
         with tempfile.TemporaryDirectory() as folder:
@@ -491,8 +484,8 @@ class TestScores(unittest.TestCase):
         )
         plt.close(fig)
         self.assertEqual(plots.parse_args(["--exclude-methods", "SQS-B"]).exclude_methods, ["SQS-B"])
-        # the SQS methods with PACC are left out by default since 2026-11-26 (their KDEy versions are drawn)
-        self.assertEqual(plots.parse_args([]).exclude_methods, list(plots.DEFAULT_EXCLUDE))
+        # nothing is left out by default (since 2026-11-27; on 2026-11-26 the SQS methods with PACC were)
+        self.assertEqual(plots.parse_args([]).exclude_methods, [])
 
 
 class TestE42TablesKeepTheirGrid(unittest.TestCase):

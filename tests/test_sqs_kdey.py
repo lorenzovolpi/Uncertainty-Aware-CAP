@@ -66,10 +66,10 @@ class SqsKdeyMethodsTest(unittest.TestCase):
             self.assertIsInstance(self.methods[name].q, PACC)
 
     def test_e44(self):
+        # not among the methods of E4.4 since 2026-11-27 (user's decision), but still built by make_method
         for name in KDEY:
-            self.assertIn(name, ts.E44_METHODS)
+            self.assertNotIn(name, ts.E44_METHODS)
             self.assertIn(name, ts.SQS_METHODS)
-            self.assertEqual(ts.E44_METHODS.index(name), ts.E44_METHODS.index(em.SQS_KDEY_VARIANTS[name]) + 1)
         for kdey, pacc in em.SQS_KDEY_VARIANTS.items():
             with self.subTest(method=kdey):
                 new, old = ts.make_method(kdey, size=300), ts.make_method(pacc, size=300)
@@ -81,29 +81,30 @@ class SqsKdeyMethodsTest(unittest.TestCase):
 
 class SqsKdeyTablesTest(unittest.TestCase):
     def test_defaults_of_tables_and_plots(self):
+        # the PACC versions are the defaults again since 2026-11-27 (user's decision; the KDEy ones on 2026-11-26)
         for kdey, pacc in em.SQS_KDEY_VARIANTS.items():
             with self.subTest(method=kdey):
-                self.assertIn(kdey, main_tables.MAIN_METHODS)
-                self.assertNotIn(pacc, main_tables.MAIN_METHODS)
-                self.assertIn(pacc, main_tables.EXCLUDED_METHODS)
-                self.assertIn(kdey, plots_common.DEFAULT_METHODS)
-                self.assertNotIn(pacc, plots_common.DEFAULT_METHODS)
-                self.assertIn(kdey, error_split.METHODS)
-        self.assertIn("SQS-Hbs-KDEy", shift_profile.DEFAULT_METHODS)
-        self.assertNotIn("SQS-Hbs", shift_profile.DEFAULT_METHODS)
+                self.assertIn(pacc, main_tables.MAIN_METHODS)
+                self.assertNotIn(kdey, main_tables.MAIN_METHODS)
+                self.assertIn(kdey, main_tables.EXCLUDED_METHODS)
+                self.assertIn(pacc, plots_common.DEFAULT_METHODS)
+                self.assertNotIn(kdey, plots_common.DEFAULT_METHODS)
+                self.assertIn(pacc, error_split.METHODS)
+        self.assertIn("SQS-Hbs", shift_profile.DEFAULT_METHODS)
+        self.assertNotIn("SQS-Hbs-KDEy", shift_profile.DEFAULT_METHODS)
 
     def test_labels_mark_the_default(self):
-        # the default (KDEy) versions get the plain labels, the PACC versions name their quantifier
-        self.assertEqual(METHOD_LATEX_LABELS["SQS-H-KDEy"], "\\sqsh")
-        self.assertEqual(METHOD_LATEX_LABELS["SQS-Hbs-KDEy"], "\\sqshbs")
-        self.assertEqual(METHOD_LATEX_LABELS["PQ-KDEy"], "\\pq")
-        for pacc in PACC_METHODS:
-            self.assertTrue(METHOD_LATEX_LABELS[pacc].endswith("-PACC"))
-            self.assertTrue(plots_common.METHOD_PLOT_LABELS[pacc].endswith("-PACC"))
-            self.assertTrue(error_split.SHORT_LABELS[pacc].endswith("-PACC"))
-            self.assertTrue(ts_tables.SHORT_LABELS[pacc].endswith("-PACC"))
-        self.assertEqual(plots_common.METHOD_PLOT_LABELS["PQ-KDEy"], "SQS-S")
-        self.assertEqual(plots_common.METHOD_PLOT_LABELS["SQS-H-KDEy"], "SQS-H")
+        # the default (PACC) versions get the plain labels, the KDEy versions name their quantifier
+        self.assertEqual(METHOD_LATEX_LABELS["SQS-H"], "\\sqsh")
+        self.assertEqual(METHOD_LATEX_LABELS["SQS-Hbs"], "\\sqshbs")
+        self.assertEqual(METHOD_LATEX_LABELS["PQ"], "\\pq")
+        for kdey in KDEY:
+            self.assertTrue(METHOD_LATEX_LABELS[kdey].endswith("-KDEy"))
+            self.assertTrue(plots_common.METHOD_PLOT_LABELS[kdey].endswith("-KDEy"))
+            self.assertTrue(error_split.SHORT_LABELS[kdey].endswith("-KDEy"))
+            self.assertTrue(ts_tables.SHORT_LABELS[kdey].endswith("-KDEy"))
+        self.assertEqual(plots_common.METHOD_PLOT_LABELS["PQ"], "SQS-S")
+        self.assertEqual(plots_common.METHOD_PLOT_LABELS["SQS-H"], "SQS-H")
         for name in (*KDEY, *PACC_METHODS):
             with self.subTest(method=name):
                 self.assertIn(name, plots_common.METHOD_COLORS)
@@ -139,11 +140,12 @@ class SqsKdeyStudiesTest(unittest.TestCase):
                 self.assertEqual(_settings(self.methods[kdey]), _settings(self.methods[pacc]))
                 self.assertNotIn(kdey, main_tables.MAIN_METHODS)
         self.assertEqual(pq_rho.QUANTIFIERS["kdey"][0], em.PQ_KDEY_RHO_VARIANTS)
-        # KDEy by default since 2026-11-26, under kdey/; the PACC set of E6.2 in the folder of E6.2
+        # PACC by default (E6.2) since 2026-11-27, KDEy (2026-11-26) under kdey/ on request
         args = pq_rho.parse_args(["--tables"])
-        self.assertEqual(args.quantifier, "kdey")
-        self.assertTrue(pq_rho.table_dir(args).endswith(os.path.join("pq_rho", "kdey")))
-        self.assertFalse(pq_rho.table_dir(pq_rho.parse_args(["--tables", "--quantifier", "pacc"])).endswith("kdey"))
+        self.assertEqual(args.quantifier, "pacc")
+        self.assertFalse(pq_rho.table_dir(args).endswith("kdey"))
+        kdey_args = pq_rho.parse_args(["--tables", "--quantifier", "kdey"])
+        self.assertTrue(pq_rho.table_dir(kdey_args).endswith(os.path.join("pq_rho", "kdey")))
         self.assertIn("KDEyML(MLP)", pq_rho.caption({}, 0, "kdey"))
 
     def test_e61_quantifier(self):
@@ -165,11 +167,11 @@ class SqsKdeyStudiesTest(unittest.TestCase):
         from uncawe.experiments import binform
         from uncawe.plots import binform_side_prior as bsp
 
+        # dropped from E5.5 on 2026-11-27 (user's decision): the references are the PACC versions only
         for name in KDEY:
             with self.subTest(method=name):
-                self.assertIn(name, binform.E55_REFERENCES)
-                self.assertIsNone(binform.E55_METHODS[name][1])
-                self.assertIsInstance(binform.e55_method(name, 2).q, KDEyML)
-                self.assertIn(name, bsp.METHOD_ORDER)
-                self.assertNotIn(name, bsp.DEFAULT_EXCLUDE)
-        self.assertEqual(set(bsp.DEFAULT_EXCLUDE), set(PACC_METHODS))
+                self.assertNotIn(name, binform.E55_REFERENCES)
+                self.assertNotIn(name, binform.E55_METHODS)
+                self.assertNotIn(name, bsp.METHOD_ORDER)
+        self.assertEqual(binform.E55_REFERENCES, tuple(PACC_METHODS))
+        self.assertEqual(bsp.DEFAULT_EXCLUDE, ())

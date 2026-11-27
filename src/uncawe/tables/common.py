@@ -15,10 +15,11 @@ METHOD_LATEX_PREAMBLE = "\n".join(METHOD_LATEX_MACROS)
 
 METHOD_LATEX_LABELS = {
     "QuAcc_NxN": "QuAcc",
-    # the SQS methods (card WP-36, user's decision of 2026-11-26): the default ones, with KDEy as quantifier, get the
-    # plain labels, and the PACC versions of the paper name their quantifier
-    "PQ": "\\pq{}-PACC",
-    "PQ-KDEy": "\\pq",
+    # the SQS methods: the default ones, with PACC as quantifier as in the paper, get the plain labels, and the versions
+    # with KDEy (card WP-36) name their quantifier (user's decision of 2026-11-27, after card WP-36; from 2026-11-26 the KDEy versions were the
+    # defaults with the plain labels)
+    "PQ": "\\pq",
+    "PQ-KDEy": "\\pq{}-KDEy",
     # the BayCAP families (user's decision of 2026-11-26): the default methods, with the temperature calibrated per pair
     # (WP-34), get the plain labels, and their bases at tau=1 are "-untempered"
     "BayesCAP": "\\bcappop{}-untempered",
@@ -43,10 +44,10 @@ METHOD_LATEX_LABELS = {
     "BayCAP-EMQ-mlp-real": "\\bcap{}-EMQ-mlp-real",
     "BayCAP-KDEy-Hf-h-real": "\\bcap{}-KDEy-Hf-h-real",
     "BayCAP-KDEy-Hf-mlp-real": "\\bcap{}-KDEy-Hf-mlp-real",
-    "SQS-H": "\\sqsh{}-PACC",
-    "SQS-Hbs": "\\sqshbs{}-PACC",
-    "SQS-H-KDEy": "\\sqsh",
-    "SQS-Hbs-KDEy": "\\sqshbs",
+    "SQS-H": "\\sqsh",
+    "SQS-Hbs": "\\sqshbs",
+    "SQS-H-KDEy": "\\sqsh{}-KDEy",
+    "SQS-Hbs-KDEy": "\\sqshbs{}-KDEy",
     "SQS-B": "\\sqsb",
     "SQS-B-loo": "\\sqsb{}-loo",
     "BayCAP-KDEy-mlp-real-loo": "\\bcap{}-KDEy-mlp-real-loo",

@@ -89,13 +89,13 @@ SHORT_LABELS = {
     "BayesCAP-Hf-real-tcal": "BayCAP-Hf",
     "BayCAP-KDEy-h-inst-cb-tcal-keep": "BayCAP-KDEy",
     "BayCAP-KDEy-h-inst-cb-tcal-resel": "BayCAP-KDEy-cb-tcal-resel",
-    # card WP-36: the SQS methods with KDEy get the plain labels, the PACC versions name their quantifier
-    "SQS-H": "SQS-H-PACC",
-    "SQS-Hbs": "SQS-Hbs-PACC",
-    "PQ": "SQS-S-PACC",
-    "SQS-H-KDEy": "SQS-H",
-    "SQS-Hbs-KDEy": "SQS-Hbs",
-    "PQ-KDEy": "SQS-S",
+    # the SQS methods with PACC get the plain labels, the KDEy versions (card WP-36) name their quantifier (user's decision of 2026-11-27, after card WP-36)
+    "SQS-H": "SQS-H",
+    "SQS-Hbs": "SQS-Hbs",
+    "PQ": "SQS-S",
+    "SQS-H-KDEy": "SQS-H-KDEy",
+    "SQS-Hbs-KDEy": "SQS-Hbs-KDEy",
+    "PQ-KDEy": "SQS-S-KDEy",
 }
 SCORE_LABELS = {"ae": "AE", "winkler": "$W$", "coverage": "coverage", "amplitude": "amplitude"}
 CAPTIONS = {

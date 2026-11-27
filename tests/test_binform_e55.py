@@ -86,7 +86,7 @@ class DistributionsTest(unittest.TestCase):
 
 # the methods with a prior on pi^Q (four since card WP-33: BayCAP-Hf, the two per-instance BayCAP-KDEy, SQS-B)
 N_PRIOR_BASES = len(binform.E55_PRIOR_BASES)
-# the methods without a prior: the PACC references and, since WP-36, those with KDEy
+# the methods without a prior: the PACC references (those with KDEy of WP-36 on 2026-11-26 only)
 N_REFS = len(binform.E55_REFERENCES)
 
 
@@ -108,8 +108,8 @@ class MethodsTest(unittest.TestCase):
             for b in ("BayesCAP-Hf-real-tcal", "BayCAP-KDEy-h-inst-cb-tcal-keep", "BayCAP-KDEy-h-inst-cb-tcal-resel")
             for p in ("uniform", "centre", "edge")
         ]
-        # the references, the PACC ones and, since WP-36, those with KDEy
-        references = ["SQS-H", "SQS-Hbs", "PQ", "SQS-H-KDEy", "SQS-Hbs-KDEy", "PQ-KDEy"]
+        # the references, with PACC (with KDEy too on 2026-11-26, card WP-36)
+        references = ["SQS-H", "SQS-Hbs", "PQ"]
         self.assertEqual(list(binform.E55_METHODS), [*expected, *tcal, *references])
         self.assertTrue(all(binform.E55_METHODS[name][1] is None for name in references))
 
@@ -162,9 +162,6 @@ class MethodsTest(unittest.TestCase):
             ("SQS-H", RQBS),
             ("SQS-Hbs", RQBS),
             ("PQ", PrediQuant),
-            ("SQS-H-KDEy", RQBS),
-            ("SQS-Hbs-KDEy", RQBS),
-            ("PQ-KDEy", PrediQuant),
         ):
             method = binform.e55_method(name, 3)
             reference = self.main[name]
@@ -548,11 +545,11 @@ class TablesTest(unittest.TestCase):
         methods = list(dict.fromkeys(method for method, _, _ in cells))
         self.assertEqual(
             methods,
-            # by default the references with KDEy (WP-36), the PACC ones left out
+            # the references with PACC (with KDEy on 2026-11-26, card WP-36)
             [
-                "PQ-KDEy",
-                "SQS-H-KDEy",
-                "SQS-Hbs-KDEy",
+                "PQ",
+                "SQS-H",
+                "SQS-Hbs",
                 "SQS-B",
                 "BayesCAP-Hf-real",
                 "BayCAP-KDEy-h-inst",
@@ -565,7 +562,7 @@ class TablesTest(unittest.TestCase):
         )
         # wrong side on the left, uniform in the middle, right side on the right
         self.assertEqual([role for method, role, _ in cells if method == "SQS-B"], ["wrong", "uniform", "right"])
-        self.assertEqual([role for method, role, _ in cells if method == "PQ-KDEy"], ["none"])
+        self.assertEqual([role for method, role, _ in cells if method == "PQ"], ["none"])
         self.assertEqual(len(plots.violin_cells(())), N_REFS + 4 * 3)
         positions = [position for _, _, position in cells]
         self.assertEqual(positions, sorted(positions))
@@ -638,7 +635,7 @@ class TablesTest(unittest.TestCase):
         ax = fig.axes[1]  # Winkler score
         n_cells = len(plots.violin_cells())
         diamonds = [c for c in ax.collections if c.get_offsets().shape[0] == n_cells][-1]
-        part = bags.loc[(bags["distribution"] == "edge") & (bags["method"] == "PQ-KDEy") & (bags["role"] == "none")]
+        part = bags.loc[(bags["distribution"] == "edge") & (bags["method"] == "PQ") & (bags["role"] == "none")]
         expected = np.log10(max(part["winkler"].mean(), plots.FLOOR))
         self.assertAlmostEqual(diamonds.get_offsets()[0][1], expected)
         self.assertEqual([t.get_text() for t in fig.legends[0].get_texts()], ["median", "mean"])

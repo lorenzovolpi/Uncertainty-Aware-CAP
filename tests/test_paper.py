@@ -70,26 +70,28 @@ class TestManifest(unittest.TestCase):
                 self.assertTrue(all(a.command == command for a in artefacts))
         self.assertEqual(sum(len(a) for _, a in paper.ITEMS.values()), len(paper.ARTEFACTS))
 
-    def test_sqs_methods_are_the_kdey_versions(self):
+    def test_sqs_methods_are_the_pacc_versions(self):
+        # user's decision of 2026-11-27 (on 2026-11-26 the KDEy versions of card WP-36)
         from uncawe.experiments.methods import SQS_KDEY_VARIANTS
         from uncawe.plots import shift_profile, target_size_scores
         from uncawe.tables import main as main_tables
         from uncawe.tables import pq_rho
 
-        pacc = tuple(SQS_KDEY_VARIANTS.values())
-        self.assertEqual(paper.PACC_SQS, pacc)
+        kdey, pacc = tuple(SQS_KDEY_VARIANTS), tuple(SQS_KDEY_VARIANTS.values())
         for command in (paper.BINFORM_SIDE_PRIOR, paper.TARGET_SIZE_SCORES):
             with self.subTest(target=command.target):
                 excluded = command.args[command.args.index("--exclude-methods") + 1 :]
-                self.assertEqual(set(excluded), {"SQS-B", *pacc})
-        self.assertFalse(set(pacc) & set(main_tables.MAIN_METHODS))
-        self.assertFalse(set(pacc) & set(shift_profile.DEFAULT_METHODS))
-        self.assertEqual(set(target_size_scores.DEFAULT_EXCLUDE), set(pacc))
-        self.assertEqual(pq_rho.DEFAULT_QUANTIFIER, "kdey")
+                self.assertEqual(list(excluded), ["SQS-B"])
+        self.assertTrue(set(pacc) <= set(main_tables.MAIN_METHODS))
+        self.assertFalse(set(kdey) & set(main_tables.MAIN_METHODS))
+        self.assertIn("SQS-Hbs", shift_profile.DEFAULT_METHODS)
+        self.assertFalse(set(kdey) & set(shift_profile.DEFAULT_METHODS))
+        self.assertEqual(target_size_scores.DEFAULT_EXCLUDE, ())
+        self.assertEqual(pq_rho.DEFAULT_QUANTIFIER, "pacc")
         for command in (paper.PQ_RHO, paper.PQ_RHO_TABLES):
-            self.assertEqual(command.args[command.args.index("--quantifier") + 1], "kdey")
+            self.assertNotIn("--quantifier", command.args)
         figure = next(a for a in paper.ARTEFACTS if a.command == paper.PQ_RHO)
-        self.assertTrue(figure.source.startswith("plots/pq_rho/kdey/"))
+        self.assertEqual(figure.source, "plots/pq_rho/pq_rho_ae_w_vanilla_accuracy")
 
     def test_prerequisites_run_first(self):
         order = paper.with_prerequisites(paper.COMMANDS)

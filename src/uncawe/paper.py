@@ -86,11 +86,9 @@ SHIFT_PROFILE = Command(
     "python -m uncawe.plots.shift_profile --domain classic",
     ("--figures", "pooled", "--exclude-methods", "SQS-B"),
 )
-# the SQS methods of the paper are those with KDEy as quantifier (card WP-36, user's decision of 2026-11-26): the main,
-# rank and coverage/amplitude tables and the coverage vs amplitude plot follow tables/main.py:MAIN_METHODS, the shift
-# profile its DEFAULT_METHODS; the violins of E5.5 and the figures of E4.4 leave out the PACC versions (passed with
-# SQS-B, since --exclude-methods replaces the default), and the figure of E6.2 is that of PQ-KDEy-rho*
-PACC_SQS = ("SQS-H", "SQS-Hbs", "PQ")
+# the SQS methods of the paper are those with PACC as quantifier, the defaults of tables/main.py:MAIN_METHODS and of
+# the plots (user's decision of 2026-11-27; on 2026-11-26 their KDEy versions of card WP-36, with the PACC versions left out of the
+# violins of E5.5 and the figures of E4.4, and the figure of E6.2 of PQ-KDEy-rho*)
 BINFORM_SIDE_PRIOR = Command(
     "plot-binform-side-prior",
     "python -m uncawe.plots.binform_side_prior",
@@ -103,18 +101,15 @@ BINFORM_SIDE_PRIOR = Command(
         "vanilla_accuracy",
         "--exclude-methods",
         "SQS-B",
-        *PACC_SQS,
     ),
 )
-PQ_RHO = Command(
-    "plot-pq-rho", "python -m uncawe.plots.pq_rho", ("--metrics", "vanilla_accuracy", "--quantifier", "kdey")
-)
+PQ_RHO = Command("plot-pq-rho", "python -m uncawe.plots.pq_rho", ("--metrics", "vanilla_accuracy"))
 TARGET_SIZE_SCORES = Command(
-    "plot-target-size-scores", "python -m uncawe.plots.target_size_scores", ("--exclude-methods", "SQS-B", *PACC_SQS)
+    "plot-target-size-scores", "python -m uncawe.plots.target_size_scores", ("--exclude-methods", "SQS-B")
 )
-# the tables whose CSV a figure reads, run before it (by --generate, also with --only): the per-pair CSV of E6.2 with
-# KDEy and that of the E5.5 violins (which since WP-36 also has the KDEy references)
-PQ_RHO_TABLES = Command("tables-pq-rho", "python -m uncawe.tables.pq_rho", ("--tables", "--quantifier", "kdey"))
+# the tables whose CSV a figure reads, run before it (by --generate, also with --only): the per-pair CSV of E6.2 and
+# that of the E5.5 violins
+PQ_RHO_TABLES = Command("tables-pq-rho", "python -m uncawe.tables.pq_rho", ("--tables",))
 BINFORM_SIDE_PRIOR_TABLES = Command(
     "tables-binform-side-prior", "python -m uncawe.tables.binform_side_prior", ("--tables",)
 )
@@ -175,8 +170,7 @@ ARTEFACTS = (
         )
         for position in ("edge", "centre")
     ),
-    # with KDEy since 2026-11-26 (PQ-KDEy-rho*, under kdey/)
-    Artefact("figures", "plots/pq_rho/kdey/pq_rho_ae_w_vanilla_accuracy", PQ_RHO),
+    Artefact("figures", "plots/pq_rho/pq_rho_ae_w_vanilla_accuracy", PQ_RHO),
     Artefact("figures", "plots/target_size/u_scores/target_size_u-scores", TARGET_SIZE_SCORES),
     Artefact("figures", "plots/target_size/v_scores/target_size_v-scores", TARGET_SIZE_SCORES),
 )
