@@ -24,7 +24,7 @@ from quapy.data import LabelledCollection
 from quapy.protocol import UPP
 
 from uncawe.experiments import tau_select as ts
-from uncawe.experiments.methods import INVALIDATED_TEMPERED_BASES, TEMPERED_BASES
+from uncawe.experiments.methods import INVALIDATED_TEMPERED_BASES, KEEP_BASE, TEMPERED_BASES
 from uncawe.methods.baycap import BayCAP
 from uncawe.methods.baycap_kdey import BayCAPKDEy
 from uncawe.plots import tau_select as plots
@@ -445,55 +445,62 @@ class TablesTest(unittest.TestCase):
             np.testing.assert_array_equal(highlighted, match)
 
     def test_compact_table(self):
+        # the fixture has no KEEP_BASE: the BayCAP-Hf rows stand in for it (the only base of the paper table)
         pairs = self.out["pairs"]
+        pairs = pd.concat([pairs, pairs.loc[pairs["method"] == "BayesCAP-Hf-real"].assign(method=KEEP_BASE)])
         styler = tables._compact_styler(pairs)
         data = styler.data
         n_pairs = len(pairs[["dataset", "classifier"]].drop_duplicates())
         self.assertEqual(len(data), n_pairs)
-        # only the bases of the paper (COMPACT_BASES) that have results; the fixture has no KEEP_BASE
-        shown = [b for b in tables.COMPACT_BASES if b in set(pairs["method"])]
-        self.assertEqual(shown, ["BayesCAP-Hf-real"])
-        self.assertEqual(list(dict.fromkeys(data.columns.get_level_values(0))), [tt.METHOD_LABELS[b] for b in shown])
-        self.assertEqual(data.shape[1], len(shown) * 6)
+        # only BayCAP-KDEy (COMPACT_BASES), no BayCAP-Hf; tau_cal and AE, W at tau=1 and tau_cal: no oracle-best tau
+        self.assertEqual(tables.COMPACT_BASES, (KEEP_BASE,))
+        label = tt.METHOD_LABELS[KEEP_BASE]
+        self.assertEqual(list(dict.fromkeys(data.columns.get_level_values(0))), [label])
+        self.assertEqual(data.shape[1], 5)
         # rows by classifier (CLASSIFIER_ORDER), then dataset
         classifiers = [c for c in data.index.get_level_values(0)]
         order = [c for c in tables.CLASSIFIER_ORDER if c in classifiers]
         self.assertEqual(list(dict.fromkeys(classifiers)), order)
-        self.assertEqual(tables.compact_column_format(styler), "ll" + "|".join(["c" * 6] * len(shown)))
+        self.assertEqual(tables.compact_column_format(styler), "ll" + "c" * 5)
         ctx = styler._compute().ctx
         winkler, cal = tt.SCORE_LABELS["winkler"], tables.COLUMN_LABELS["cal"]
-        for base in shown:
-            label = tt.METHOD_LABELS[base]
-            part = pairs.loc[pairs["method"] == base]
-            for _, row in part.iterrows():
-                i = list(data.index).index((row["classifier"], f"\\texttt{{{row['dataset']}}}"))
-                self.assertAlmostEqual(data.iloc[i][(label, winkler, cal)], row["cal_winkler"])
-                self.assertEqual(data.iloc[i][(label, "$\\tau$", cal)], row["tau_cal"])
-                bold = {
-                    column: ("bfseries", "") in ctx.get((i, data.columns.get_loc((label, winkler, column))), [])
-                    for column in ("$1$", cal)
-                }
-                t1, at_cal = (
-                    round(row["t1_winkler"], tables.COMPACT_DIGITS),
-                    round(row["cal_winkler"], tables.COMPACT_DIGITS),
-                )
-                # a tie goes to tau_cal
-                self.assertEqual(bold["$1$"], t1 < at_cal)
-                self.assertEqual(bold[cal], at_cal <= t1)
-                j = data.columns.get_loc((label, "$\\tau$", cal))
-                highlighted = any(prop == "cellcolor" for prop, _ in ctx.get((i, j), []))
-                self.assertEqual(highlighted, row["tau_cal"] == row["tau_oracle"])
+        green = ("cellcolor", tables.COMPACT_BEST_STYLE.removeprefix("cellcolor:").removesuffix(";"))
+        self.assertIn(tt.main_tables._green_to_white_hex(1.0).lstrip("#").upper(), tables.COMPACT_BEST_STYLE)
+        part = pairs.loc[pairs["method"] == KEEP_BASE]
+        for _, row in part.iterrows():
+            i = list(data.index).index((row["classifier"], f"\\texttt{{{row['dataset']}}}"))
+            self.assertAlmostEqual(data.iloc[i][(label, winkler, cal)], row["cal_winkler"])
+            self.assertEqual(data.iloc[i][(label, "$\\tau$", cal)], row["tau_cal"])
+            styled = {
+                column: ctx.get((i, data.columns.get_loc((label, winkler, column))), []) for column in ("$1$", cal)
+            }
+            t1, at_cal = (
+                round(row["t1_winkler"], tables.COMPACT_DIGITS),
+                round(row["cal_winkler"], tables.COMPACT_DIGITS),
+            )
+            # a tie goes to tau_cal; green, no bold
+            self.assertEqual(green in styled["$1$"], t1 < at_cal)
+            self.assertEqual(green in styled[cal], at_cal <= t1)
+            self.assertFalse(any(prop == "bfseries" for column in styled for prop, _ in styled[column]))
+            # the tau_cal column is plain
+            self.assertEqual(ctx.get((i, data.columns.get_loc((label, "$\\tau$", cal))), []), [])
         latex = styler.to_latex(column_format=tables.compact_column_format(styler))
-        self.assertIn("\\bcaphf", latex)
-        self.assertNotIn("\\bcapkdey", latex)
-        self.assertEqual(tt.METHOD_LABELS[tables.COMPACT_BASES[-1]], "\\bcapkdey")
-        self.assertIn("\\tau^\\star", latex)
-        self.assertIn("\\color{gray}", latex)
+        self.assertIn("\\bcapkdey", latex)
+        self.assertNotIn("\\bcaphf", latex)
+        self.assertNotIn("\\tau^\\star", latex)
+        self.assertNotIn("\\color{gray}", latex)
+        self.assertNotIn("\\bfseries", latex)
         self.assertNotIn("vanilla_accuracy", tables.caption("vanilla_accuracy", "compact"))
 
     def test_tables_are_written_and_build(self):
+        # the compact table shows KEEP_BASE only, which the fixture lacks: the BayCAP-Hf rows stand in for it
+        pairs = self.out["pairs"]
+        out = {
+            **self.out,
+            "pairs": pd.concat([pairs, pairs.loc[pairs["method"] == "BayesCAP-Hf-real"].assign(method=KEEP_BASE)]),
+        }
         with tempfile.TemporaryDirectory() as tmp:
-            tables.write_tables(self.out, tmp)
+            tables.write_tables(out, tmp)
             for name in tables.CSV_NAMES:
                 self.assertTrue(os.path.exists(tables.csv_path(tmp, name)), name)
             for name in tables.TABLES:

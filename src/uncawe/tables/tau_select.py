@@ -422,15 +422,20 @@ def _pairs_styler(pairs: pd.DataFrame):
 COMPACT_SCORES = ("ae", "winkler")
 # the bases of the compact table of the paper (user's decision of 2026-11-26): those of the default BayCAP-Hf and
 # BayCAP-KDEy, whose tau_cal column is that method (experiments/methods.py:TCAL_VARIANTS and KEEP_VARIANTS); from
-# earlier the same day, also those of BayCAP-pop and BayCAP-sample; the other tables keep every base of TEMPERED_BASES
-COMPACT_BASES = ("BayesCAP-Hf-real", KEEP_BASE)
+# earlier the same day, also those of BayCAP-pop and BayCAP-sample; since 2026-11-27 (user's decision) only BayCAP-KDEy;
+# the other tables keep every base of TEMPERED_BASES
+COMPACT_BASES = (KEEP_BASE,)
+# the best of tau=1 and tau_cal: the green of the main tables (tables/main.py:MAIN_BEST_RGB), in place of the bold
+# (user's decision of 2026-11-27)
+COMPACT_BEST_STYLE = f"cellcolor:[HTML]{{{tt.main_tables._green_to_white_hex(1.0).lstrip('#').upper()}}};"
 COMPACT_DIGITS = 3
 
 
 def _compact_frame(pairs: pd.DataFrame) -> pd.DataFrame:
     """One row per classifier (``CLASSIFIER_ORDER``) and dataset (by $K$, then name); per method of
-    ``COMPACT_BASES`` (then ``INVALIDATED_TEMPERED_BASES``, if present): $\\tau_{\\text{cal}}$, the oracle-best $\\tau$ and the mean test AE and Winkler score at
-    $\\tau=1$ and at $\\tau_{\\text{cal}}$ (NaN for a pair missing for a method)."""
+    ``COMPACT_BASES`` (then ``INVALIDATED_TEMPERED_BASES``, if present): $\\tau_{\\text{cal}}$ and the mean test AE and
+    Winkler score at $\\tau=1$ and at $\\tau_{\\text{cal}}$ (NaN for a pair missing for a method); no oracle-best
+    $\\tau$ since 2026-11-27 (user's decision)."""
     rows = pairs.assign(
         _clf=pairs["classifier"].map(lambda c: CLASSIFIER_ORDER.index(c) if c in CLASSIFIER_ORDER else 99)
     )
@@ -442,21 +447,22 @@ def _compact_frame(pairs: pd.DataFrame) -> pd.DataFrame:
         part = by_pair.loc[base].reindex(index)
         label = tt.METHOD_LABELS[base]
         columns[(label, "$\\tau$", COLUMN_LABELS["cal"])] = part["tau_cal"].to_numpy(dtype=float)
-        columns[(label, "$\\tau$", "$\\tau^\\star$")] = part["tau_oracle"].to_numpy(dtype=float)
         for score in COMPACT_SCORES:
             for column in ("t1", "cal"):
                 head = "$1$" if column == "t1" else COLUMN_LABELS["cal"]
                 columns[(label, tt.SCORE_LABELS[score], head)] = part[f"{column}_{score}"].to_numpy(dtype=float)
     out = pd.DataFrame(columns, index=index)
-    out.columns = pd.MultiIndex.from_tuples(out.columns)
+    if columns:
+        out.columns = pd.MultiIndex.from_tuples(out.columns)
     return out
 
 
 def _compact_styler(pairs: pd.DataFrame):
     """The compact per-pair table (:func:`_compact_frame`, one metric) for the paper. Per method, score and row, the
-    mean at $\\tau_{\\text{cal}}$ is in bold where it is lower than or equal to that at $\\tau=1$, and the mean at $\\tau=1$
-    only where it is strictly lower (at the printed precision; user's decision of 2026-11-26, before both on a tie); $\\tau_{\\text{cal}}$ is
-    highlighted (green, bold) where it equals the oracle-best $\\tau^\\star$, which is a reference (grey)."""
+    mean at $\\tau_{\\text{cal}}$ is in green (``COMPACT_BEST_STYLE``) where it is lower than or equal to that at
+    $\\tau=1$, and the mean at $\\tau=1$ only where it is strictly lower (at the printed precision; user's decision of
+    2026-11-26, before both on a tie; green in place of bold since 2026-11-27). The $\\tau_{\\text{cal}}$ column is
+    plain (no colour, no bold, since 2026-11-27)."""
     out = _compact_frame(pairs)
     styles = pd.DataFrame("", index=out.index, columns=out.columns)
     methods = list(dict.fromkeys(out.columns.get_level_values(0)))
@@ -468,11 +474,8 @@ def _compact_styler(pairs: pd.DataFrame):
             at_cal = out[(label, head, COLUMN_LABELS["cal"])].to_numpy(dtype=float).round(COMPACT_DIGITS)
             # a tie goes to tau_cal (lower is better for both scores)
             cal_best = at_cal <= at_1
-            styles.loc[cal_best, (label, head, COLUMN_LABELS["cal"])] = "bfseries: ;"
-            styles.loc[at_1 < at_cal, (label, head, "$1$")] = "bfseries: ;"
-        tau_cal = out[(label, "$\\tau$", COLUMN_LABELS["cal"])].to_numpy(dtype=float)
-        tau_oracle = out[(label, "$\\tau$", "$\\tau^\\star$")].to_numpy(dtype=float)
-        styles.loc[tau_cal == tau_oracle, (label, "$\\tau$", COLUMN_LABELS["cal"])] = MATCH_STYLE
+            styles.loc[cal_best, (label, head, COLUMN_LABELS["cal"])] = COMPACT_BEST_STYLE
+            styles.loc[at_1 < at_cal, (label, head, "$1$")] = COMPACT_BEST_STYLE
     out.index = pd.MultiIndex.from_arrays(
         [
             out.index.get_level_values("classifier").map(tt.main_tables._escape_latex_text),
@@ -486,7 +489,6 @@ def _compact_styler(pairs: pd.DataFrame):
         out.style.format(precision=COMPACT_DIGITS, na_rep="--")
         .format(tt._tau_text, subset=tau_columns)
         .apply(lambda _: styles, axis=None)
-        .map(lambda _: "color:{gray};", subset=[(label, "$\\tau$", "$\\tau^\\star$") for label in methods])
     )
 
 
@@ -501,11 +503,11 @@ def caption(acc_name: str, name: str) -> str:
     if name == "compact":
         return (
             f"E5.3, $\\tau$ chosen per pair on calibration bags drawn from half of $V$ ({metric}); one row per pair. "
-            "$\\tau_{\\mathrm{cal}}$: the $\\tau$ with the lowest mean Winkler score on the 50 calibration bags "
-            "(green where it equals $\\tau^\\star$); $\\tau^\\star$ (grey, a reference chosen with the target labels): "
-            "the best $\\tau$ on the test bags. AE and Winkler score: means over the 100 test bags of \\texttt{main} "
+            "$\\tau_{\\mathrm{cal}}$: the $\\tau$ with the lowest mean Winkler score on the 50 calibration bags. "
+            "AE and Winkler score: means over the 100 test bags of \\texttt{main} "
             "(methods fitted on the full $V$), scored against the realised table, at $\\tau=1$ and at "
-            "$\\tau_{\\mathrm{cal}}$; the one at $\\tau_{\\mathrm{cal}}$ is in bold where it is lower than or equal to the one at $\\tau=1$, the one at $\\tau=1$ only where it is strictly lower."
+            "$\\tau_{\\mathrm{cal}}$; the one at $\\tau_{\\mathrm{cal}}$ is in green where it is lower than or equal "
+            "to the one at $\\tau=1$, the one at $\\tau=1$ only where it is strictly lower."
         )
     if name == "pairs":
         return (
@@ -603,8 +605,12 @@ def write_tables(out: dict[str, pd.DataFrame], out_dir: str) -> None:
             ),
             "crosstab": _crosstab_styler(out["crosstab"].loc[out["crosstab"]["acc_name"] == acc_name]),
             "pairs": _pairs_styler(out["pairs"].loc[out["pairs"]["acc_name"] == acc_name]),
-            "compact": _compact_styler(out["pairs"].loc[out["pairs"]["acc_name"] == acc_name]),
         }
+        acc_pairs = out["pairs"].loc[out["pairs"]["acc_name"] == acc_name]
+        if _compact_frame(acc_pairs).columns.empty:
+            print(f"{TABLE_NAME}: no results of {', '.join(COMPACT_BASES)} for {acc_name}, no compact table")
+        else:
+            stylers["compact"] = _compact_styler(acc_pairs)
         for name, styler in stylers.items():
             stem = _stem(acc_name, name)
             column_format = compact_column_format(styler) if name == "compact" else None
