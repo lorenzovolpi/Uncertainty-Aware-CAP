@@ -165,6 +165,19 @@ ARTEFACTS = (
         AVC,
         name="amplitude_vs_coverage_zoom",
     ),
+    # the same in one colour, #E45756 (user's decision of 2026-11-27)
+    Artefact(
+        "figures",
+        "plots/main/amplitude_vs_coverage/classic_vanilla_accuracy_single",
+        AVC,
+        name="amplitude_vs_coverage_single",
+    ),
+    Artefact(
+        "figures",
+        "plots/main/amplitude_vs_coverage/classic_vanilla_accuracy_single_zoom",
+        AVC,
+        name="amplitude_vs_coverage_single_zoom",
+    ),
     # the pooled shift profile with bars in place of the one by group of K (user's decision of 2026-11-25)
     Artefact("figures", "plots/main/shift_profile/shift_profile_pooled_classic_vanilla_accuracy", SHIFT_PROFILE),
     *(

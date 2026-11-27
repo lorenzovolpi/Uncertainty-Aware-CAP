@@ -115,8 +115,8 @@ MAIN_METHODS = (
     "BayesCAP-Hf-real-tcal",
     "BayCAP-KDEy-h-inst-cb-tcal-keep",
 )
-# the BayCAP-pop of MAIN_METHODS, left out of the error-split and coverage/amplitude tables and of the coverage vs
-# amplitude plot
+# the BayCAP-pop of MAIN_METHODS, left out of the error-split and coverage/amplitude tables (and of the coverage vs
+# amplitude plot from 2026-11-24 to 2026-11-27)
 MAIN_POPULATION_METHOD = "BayesCAP-tcal"
 MAIN_METHODS_BEFORE_BAYESCAP = tuple(m for m in MAIN_METHODS if m != MAIN_POPULATION_METHOD)
 EXCLUDED_METHODS = set(get_method_names()) - set(MAIN_METHODS)

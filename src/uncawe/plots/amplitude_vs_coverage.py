@@ -13,6 +13,16 @@ Two views (``--views``, default both): ``linear``, the axes of the paper, and ``
 the region around the nominal values (amplitude $0.05$, coverage $0.95$), $u=\log_{10}(1+A/a_0)$ and
 $v=-\log_{10}(1+(1-C)/m_0)$, with the KDE computed on the transformed coordinates; the zoomed figure has the suffix
 ``_zoom``.
+
+The default figures have one column per family of methods, each filled top to bottom (``PLOT_COLUMNS``, user's
+decision of 2026-11-27): the baselines, the SQS methods and the BayCAP methods; the SQS column is one facet short, and
+its empty cell holds the legend of the classifiers. With ``--methods``, the facets fill ``FACET_COL_WRAP`` columns row
+by row, as before, and the legend is in an empty cell if there is one, on the right otherwise.
+
+Two palettes (``--palettes``, default both; user's decision of 2026-11-27): ``methods``, each facet in the colour of its
+method (``plots/common.py:METHOD_COLORS``), and ``single``, every facet in ``--single-color`` (default ``#E45756``,
+also accepted without ``#``, since make passes ``ARGS`` through the shell), written with the suffix ``_single`` before
+``_zoom``.
 """
 
 import os
@@ -46,19 +56,29 @@ from uncawe.plots.common import (
     plot_dir,
     safe_name,
 )
-from uncawe.tables.main import MAIN_METHODS_BEFORE_BAYESCAP, PMF_INTERVALS, _confidence_interval, _no_estimate
+from uncawe.tables.main import PMF_INTERVALS, _confidence_interval, _no_estimate
 
 PLOT_NAME = "amplitude_vs_coverage"
-# the methods of the main tables (tables/main.py:MAIN_METHODS, user's decision of 2026-11-09), one facet each; before,
-# DEFAULT_METHODS plus BayesCAP-real, BayesCAP-EB-real, BayesCAP-Hf-real, BayCAP-KDEy-h-real and BayCAP-KDEy-mlp-real
-# without BayesCAP (BayCAP-pop), which the main tables show since 2026-11-23 (user's decision of 2026-11-24); SQS-B
-# left MAIN_METHODS on 2026-11-24; since 2026-11-26 the -tcal methods of MAIN_METHODS, without BayesCAP-tcal
-PLOT_METHODS = list(MAIN_METHODS_BEFORE_BAYESCAP)
+# the methods of the main tables (tables/main.py:MAIN_METHODS, user's decision of 2026-11-09), one facet each, one
+# column per family, top to bottom (user's decision of 2026-11-27, which also brought back BayCAP-pop, BayesCAP-tcal);
+# from 2026-11-24 to 2026-11-27 without the population method (MAIN_METHODS_BEFORE_BAYESCAP), in the order of
+# MAIN_METHODS, three facets per row; before 2026-11-09, DEFAULT_METHODS plus BayesCAP-real, BayesCAP-EB-real,
+# BayesCAP-Hf-real, BayCAP-KDEy-h-real and BayCAP-KDEy-mlp-real
+PLOT_COLUMNS = (
+    ("DoC", "QuAcc_NxN", "O-LEAP", "AC-LSB"),
+    ("SQS-H", "SQS-Hbs", "PQ"),
+    ("BayesCAP-tcal", "BayesCAP-real-tcal", "BayesCAP-Hf-real-tcal", "BayCAP-KDEy-h-inst-cb-tcal-keep"),
+)
+PLOT_METHODS = [method for column in PLOT_COLUMNS for method in column]
+# facet name of an empty cell of the grid
+BLANK = "_blank"
 # the KDE regions and bandwidth, the box and the excluded pairs of the default figures (user's decision of 2026-11-25)
 DEFAULT_KDE_MASS = [0.5, 0.7, 0.99]
 DEFAULT_KDE_BW_ADJUST = 0.75
 DEFAULT_EXCLUDE = ["poker_hand:LR"]
 VIEWS = ("linear", "zoom")
+PALETTES = ("methods", "single")
+SINGLE_COLOR = "#E45756"
 # zoom: amplitude and miscoverage below these values are drawn almost linearly, above them logarithmically
 ZOOM_AMPLITUDE = 0.01
 ZOOM_MISCOVERAGE = 0.02
@@ -96,14 +116,31 @@ def exclude_pairs(df: pd.DataFrame, pairs: list[str] | None) -> pd.DataFrame:
     return df.loc[keep, :]
 
 
+def method_columns(methods: list[str]) -> list[tuple[str, ...]]:
+    """The columns of the facets: ``PLOT_COLUMNS`` for the default methods, otherwise ``FACET_COL_WRAP`` columns
+    filled row by row in the order given."""
+    if list(methods) == PLOT_METHODS:
+        return [tuple(column) for column in PLOT_COLUMNS]
+    return [tuple(methods[c::FACET_COL_WRAP]) for c in range(min(FACET_COL_WRAP, len(methods)))]
+
+
+def facet_layout(columns) -> list[str | None]:
+    """The facets in the row-major order of the grid, with each column filled top to bottom; ``None`` is an empty
+    cell, at the bottom of a column shorter than the others."""
+    rows = max(len(column) for column in columns)
+    return [column[r] if r < len(column) else None for r in range(rows) for column in columns]
+
+
 def _plot_dir() -> str:
     return plot_dir(PLOT_NAME)
 
 
-def _plot_stem(domain: str, acc_name: str, add_stem: str | None, zoom: bool = False) -> str:
+def _plot_stem(domain: str, acc_name: str, add_stem: str | None, zoom: bool = False, single: bool = False) -> str:
     filename = f"{safe_name(domain)}_{safe_name(acc_name)}"
     if add_stem is not None:
         filename += f"_{add_stem}"
+    if single:
+        filename += "_single"
     if zoom:
         filename += "_zoom"
     return os.path.join(_plot_dir(), filename)
@@ -196,6 +233,7 @@ def _draw_facet(
     y: str = "mean_coverage",
     kde_kws: dict | None = None,
     summary_box: bool = False,
+    color: str | None = None,
     **_,
 ):
     if data.empty:
@@ -210,7 +248,7 @@ def _draw_facet(
         style="classifier",
         style_order=classifiers,
         markers=classifier_markers(classifiers),
-        color=METHOD_COLORS.get(method, "#4C78A8"),
+        color=color or METHOD_COLORS.get(method, "#4C78A8"),
         alpha=sample_alpha,
         s=34,
         edgecolor=None,
@@ -222,7 +260,7 @@ def _draw_facet(
         data=data,
         x=x,
         y=y,
-        color=METHOD_COLORS.get(method, "#4C78A8"),
+        color=color or METHOD_COLORS.get(method, "#4C78A8"),
         legend=False,
         ax=ax,
         zorder=3,
@@ -248,7 +286,7 @@ def _draw_facet(
 def _plot(
     df: pd.DataFrame,
     domain: str,
-    methods: list[str],
+    columns,
     sample_alpha: float,
     x_scale: str,
     formats: Iterable[str],
@@ -257,10 +295,15 @@ def _plot(
     kde_kws: dict | None = None,
     summary_box: bool = False,
     zoom: bool = False,
+    color: str | None = None,
 ):
-    present_methods = [method for method in methods if method in set(df["method"].astype(str))]
-    if not present_methods:
+    present = set(df["method"].astype(str))
+    columns = [column for column in (tuple(m for m in col if m in present) for col in columns) if column]
+    if not columns:
         return
+    n_cols = len(columns)
+    layout = facet_layout(columns)
+    facets = [method if method is not None else f"{BLANK}{i}" for i, method in enumerate(layout)]
 
     sns.set_theme(style="whitegrid", context="notebook", font_scale=FONT_SCALE)
     classifiers = ordered_classifiers(df)
@@ -271,8 +314,8 @@ def _plot(
     grid = sns.FacetGrid(
         df,
         col="method",
-        col_order=present_methods,
-        col_wrap=FACET_COL_WRAP,
+        col_order=facets,
+        col_wrap=n_cols,
         sharex=True,
         sharey=True,
         height=4.4,
@@ -291,10 +334,14 @@ def _plot(
         y="zoom_y" if zoom else "mean_coverage",
         kde_kws=kde_kws,
         summary_box=summary_box,
+        color=color,
     )
     grid.set_axis_labels("Amplitude", "Coverage")
 
-    for ax, method in zip(grid.axes.flat, present_methods):
+    axes = list(grid.axes.flat)
+    for ax, method in zip(axes, layout):
+        if method is None:
+            continue
         ax.set_title(method_plot_label(method), fontsize=font_size(14))
         if zoom:
             ax.set_xlim(float(zoom_x(0)) - 0.03, float(zoom_x(ZOOM_X_MAX)))
@@ -341,19 +388,39 @@ def _plot(
     # fig.suptitle(f"{ACC_NAME} | amplitude vs coverage", fontsize=13)
 
     handles = classifier_legend_handles(classifiers)
-    fig.legend(
-        handles,
-        classifiers,
-        loc="upper left",
-        bbox_to_anchor=FACET_LEGEND_ANCHOR,
-        ncol=1,
-        frameon=True,
-        fontsize=font_size(12),
-    )
+    blanks = [i for i, method in enumerate(layout) if method is None]
+    for i in blanks:
+        # the facet above an empty cell is the bottom of its column: it shows the amplitude axis
+        above = axes[i - n_cols]
+        above.xaxis.set_tick_params(labelbottom=True)
+        above.set_xlabel("Amplitude", fontsize=font_size(13))
+        above.xaxis.label.set_visible(True)
+        axes[i].set_title("")
+        axes[i].set_axis_off()
+    if blanks:
+        axes[blanks[0]].legend(
+            handles,
+            classifiers,
+            loc="center",
+            bbox_to_anchor=(0.5, 0.42),
+            title="Classifier",
+            frameon=True,
+            fontsize=font_size(13),
+        )
+    else:
+        fig.legend(
+            handles,
+            classifiers,
+            loc="upper left",
+            bbox_to_anchor=FACET_LEGEND_ANCHOR,
+            ncol=1,
+            frameon=True,
+            fontsize=font_size(12),
+        )
 
     fig.tight_layout()
-    fig.subplots_adjust(top=0.96, right=0.88, hspace=0.15)
-    stem = _plot_stem(domain, ACC_NAME, add_stem, zoom)
+    fig.subplots_adjust(top=0.96, right=0.98 if blanks else 0.88, hspace=0.15)
+    stem = _plot_stem(domain, ACC_NAME, add_stem, zoom, single=color is not None)
     for fmt in formats:
         fig.savefig(f"{stem}.{fmt}", dpi=dpi if fmt.lower() == "png" else None)
     plt.close(fig)
@@ -365,21 +432,23 @@ def generate_plots(args):
         raise RuntimeError("No aggregated coverage/amplitude rows available for plotting.")
 
     kde_kws = {"bw_adjust": args.kde_bw_adjust, "levels": kde_levels(args.kde_mass)}
-    for view in args.views:
-        _plot(
-            df,
-            args.domain,
-            args.methods,
-            args.alpha,
-            args.x_scale,
-            args.formats,
-            args.dpi,
-            args.add_stem,
-            kde_kws=kde_kws,
-            summary_box=args.summary_box,
-            zoom=view == "zoom",
-        )
-        print(f"plot generated: {args.domain}/{ACC_NAME} ({view})")
+    for palette in args.palettes:
+        for view in args.views:
+            _plot(
+                df,
+                args.domain,
+                method_columns(args.methods),
+                args.alpha,
+                args.x_scale,
+                args.formats,
+                args.dpi,
+                args.add_stem,
+                kde_kws=kde_kws,
+                summary_box=args.summary_box,
+                zoom=view == "zoom",
+                color=args.single_color if palette == "single" else None,
+            )
+            print(f"plot generated: {args.domain}/{ACC_NAME} ({view}, {palette})")
 
 
 def parse_args(argv=None):
@@ -410,11 +479,16 @@ def parse_args(argv=None):
         "--exclude", nargs="*", default=DEFAULT_EXCLUDE, help="Pairs dataset:classifier to leave out (none: keep all)"
     )
     parser.add_argument("--views", nargs="+", choices=VIEWS, default=list(VIEWS))
+    parser.add_argument(
+        "--palettes", nargs="+", choices=PALETTES, default=list(PALETTES), help="Colours by method, or one colour"
+    )
+    parser.add_argument("--single-color", default=SINGLE_COLOR, help="The colour of the single palette (hex)")
     parser.add_argument("--svg", action=BooleanOptionalAction, default=True)
     parser.add_argument("--pdf", action=BooleanOptionalAction, default=True)
     parser.add_argument("--dpi", type=int, default=300)
     parser.add_argument("--add-stem", default=None)
     args = parser.parse_args(argv)
+    args.single_color = "#" + args.single_color.removeprefix("#")
     args.formats = ["png"]
     if args.svg:
         args.formats.append("svg")

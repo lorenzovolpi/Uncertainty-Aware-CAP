@@ -15,6 +15,7 @@ import numpy as np
 import pandas as pd
 
 from uncawe.plots import amplitude_vs_coverage as avc
+from uncawe.tables.main import MAIN_METHODS
 
 METHODS = ["DoC", "PQ"]
 DATASETS = [f"d{i}" for i in range(8)]
@@ -109,7 +110,7 @@ class SummaryBoxTest(unittest.TestCase):
                 avc._plot(
                     df,
                     "classic",
-                    METHODS,
+                    avc.method_columns(METHODS),
                     0.6,
                     "linear",
                     ["png"],
@@ -128,6 +129,58 @@ class SummaryBoxTest(unittest.TestCase):
                 np.testing.assert_allclose(ax.get_xticks(), avc.zoom_x(avc.ZOOM_X_TICKS))
 
 
+class LayoutTest(unittest.TestCase):
+    def test_default_columns_are_the_families_top_to_bottom(self):
+        self.assertEqual(avc.method_columns(avc.PLOT_METHODS), [tuple(c) for c in avc.PLOT_COLUMNS])
+        self.assertEqual(
+            avc.facet_layout(avc.PLOT_COLUMNS),
+            [
+                "DoC", "SQS-H", "BayesCAP-tcal",
+                "QuAcc_NxN", "SQS-Hbs", "BayesCAP-real-tcal",
+                "O-LEAP", "PQ", "BayesCAP-Hf-real-tcal",
+                "AC-LSB", None, "BayCAP-KDEy-h-inst-cb-tcal-keep",
+            ],
+        )  # fmt: skip
+
+    def test_default_methods_are_those_of_the_main_tables(self):
+        self.assertEqual(sorted(avc.PLOT_METHODS), sorted(MAIN_METHODS))
+
+    def test_given_methods_fill_the_rows_in_order(self):
+        methods = ["a", "b", "c", "d", "e"]
+        self.assertEqual(avc.facet_layout(avc.method_columns(methods)), ["a", "b", "c", "d", "e", None])
+
+    def test_legend_is_in_the_empty_cell(self):
+        rng = np.random.default_rng(1)
+        rows = [
+            {
+                "dataset": f"d{i}",
+                "classifier": c,
+                "method": m,
+                "mean_coverage": float(rng.uniform(0.5, 1.0)),
+                "mean_amplitude": float(rng.uniform(0.01, 0.3)),
+                "mean_winkler": float(rng.uniform(0.1, 1.0)),
+            }
+            for m in ["a", "b", "c"]
+            for i in range(6)
+            for c in CLASSIFIERS
+        ]
+        captured = {}
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            mock.patch.object(avc, "_plot_dir", return_value=tmp),
+            mock.patch.object(plt, "close", lambda fig: captured.setdefault("fig", fig)),
+        ):
+            avc._plot(pd.DataFrame(rows), "classic", [("a", "b"), ("c",)], 0.6, "linear", ["png"], 30, "t")
+        fig = captured["fig"]
+        a, c, b, blank = fig.axes[:4]
+        self.assertEqual([ax.get_title() for ax in (a, c, b)], ["a", "c", "b"])
+        self.assertFalse(blank.axison)
+        self.assertIsNotNone(blank.get_legend())
+        self.assertEqual(fig.legends, [])
+        self.assertEqual(c.get_xlabel(), "Amplitude")
+        plt.close(fig)
+
+
 class DefaultsTest(unittest.TestCase):
     def test_defaults_are_the_paper_figures(self):
         args = avc.parse_args([])
@@ -143,6 +196,35 @@ class DefaultsTest(unittest.TestCase):
         self.assertFalse(args.summary_box)
         df = synthetic_pairs()
         self.assertEqual(len(avc.exclude_pairs(df, args.exclude)), len(df))
+
+    def test_both_palettes_by_default(self):
+        args = avc.parse_args([])
+        self.assertEqual(args.palettes, ["methods", "single"])
+        self.assertEqual(args.single_color, "#E45756")
+        self.assertEqual(avc.parse_args(["--single-color", "123456"]).single_color, "#123456")
+
+    def test_single_palette_has_its_own_stem(self):
+        with mock.patch.object(avc, "_plot_dir", return_value="d"):
+            self.assertEqual(
+                avc._plot_stem("classic", "vanilla_accuracy", None, zoom=True, single=True),
+                "d/classic_vanilla_accuracy_single_zoom",
+            )
+
+    def test_single_palette_colours_every_facet_alike(self):
+        df = synthetic_pairs()
+        captured = {}
+        with (
+            tempfile.TemporaryDirectory() as tmp,
+            mock.patch.object(avc, "_plot_dir", return_value=tmp),
+            mock.patch.object(plt, "close", lambda fig: captured.setdefault("fig", fig)),
+        ):
+            avc._plot(df, "classic", [tuple(METHODS)], 0.6, "linear", ["png"], 30, None, color="#E45756")
+            self.assertTrue(os.path.exists(os.path.join(tmp, "classic_vanilla_accuracy_single.png")))
+        fig = captured["fig"]
+        for ax in fig.axes[: len(METHODS)]:
+            colours = {tuple(np.round(c[:3], 3)) for c in ax.collections[0].get_facecolors()}
+            self.assertEqual(colours, {tuple(np.round(matplotlib.colors.to_rgb("#E45756"), 3))})
+        plt.close(fig)
 
     def test_zoomed_figure_has_its_own_stem(self):
         with mock.patch.object(avc, "_plot_dir", return_value="d"):
