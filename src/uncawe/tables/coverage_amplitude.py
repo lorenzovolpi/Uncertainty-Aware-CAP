@@ -40,7 +40,10 @@ METRICS = ("coverage", "amplitude")
 # a coverage cell is green when its distance from the nominal coverage is at most COVERAGE_BAND, an amplitude cell
 # when its value is below AMPLITUDE_MAX (user's decision of 2026-11-25; until then, gradients)
 COVERAGE_BAND = 0.10
-AMPLITUDE_MAX = 0.10
+AMPLITUDE_MAX = 0.05  # 0.10 from 2026-11-25 to 2026-11-27 (user's decisions)
+# the cells without the leading zero (".950"), in narrower columns that reserve no integer digit; a coverage of 1.000
+# still prints in full, its integer digit in the space between the columns (user's decision of 2026-11-27)
+NUMERIC_COLUMN = "S[table-format=0.3,print-zero-integer=false,table-align-text-post=false]"
 GREEN = main_tables._green_to_white_hex(1.0)  # main_tables.MAIN_BEST_RGB, the green of the main tables
 
 
@@ -123,7 +126,9 @@ def latex_table(df: pd.DataFrame, dataset_order: list[str] | None = None) -> str
     )
     table = main_tables._format_mean_std(mean, mean, show_std=False)
     styles = cell_styles(mean)
-    return main_tables._render_latex_table(table, styles, methods, METRICS, row_levels)
+    return main_tables._render_latex_table(
+        table, styles, methods, METRICS, row_levels, numeric_columns=dict.fromkeys(METRICS, NUMERIC_COLUMN)
+    )
 
 
 def _caption(acc: str, domain: str) -> str:

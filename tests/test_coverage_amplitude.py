@@ -42,18 +42,19 @@ class TestCoverageAmplitude(unittest.TestCase):
         self.assertEqual(ca.coverage_color(np.nan), "")
 
     def test_amplitude_color_is_green_below_the_threshold_and_white_from_it(self):
-        self.assertEqual(ca.amplitude_color(0.099), ca.GREEN)
+        self.assertEqual(ca.amplitude_color(0.049), ca.GREEN)
+        self.assertEqual(ca.amplitude_color(0.099), "#ffffff")
         self.assertEqual(ca.amplitude_color(ca.AMPLITUDE_MAX), "#ffffff")
         self.assertEqual(ca.amplitude_color(0.5), "#ffffff")
         self.assertEqual(ca.amplitude_color(np.nan), "")
 
     def test_colours_follow_the_printed_values(self):
-        # 0.8496 prints as 0.850: in the band; 0.0996 prints as 0.100: not below the threshold
+        # 0.8496 prints as 0.850: in the band; 0.0496 prints as 0.050: not below the threshold
         coverage = dict.fromkeys(METHODS, 0.95)
         coverage["DoC"] = 0.8496
         coverage["PQ"] = 0.8494
-        amplitude = dict.fromkeys(METHODS, 0.05)
-        amplitude["DoC"] = 0.0996
+        amplitude = dict.fromkeys(METHODS, 0.04)
+        amplitude["DoC"] = 0.0496
         mean = _frame(coverage, amplitude).groupby(["classifier", "dataset", "method"])[list(ca.METRICS)].mean()
         mean = mean.unstack("method").swaplevel(0, 1, axis=1)
         mean.columns = mean.columns.set_names(["method", "metric"])
@@ -93,6 +94,9 @@ class TestCoverageAmplitude(unittest.TestCase):
         )
         self.assertIn("\\multicolumn{1}{c|}{\\rotatebox{90}{AC}}", latex)
         self.assertNotIn("\\pm", latex)
+        # no leading zero, narrower columns
+        self.assertIn("ll" + ca.NUMERIC_COLUMN, latex)
+        self.assertNotIn("table-format=1.3", latex)
         self.assertNotIn("\\dag", latex)
 
 

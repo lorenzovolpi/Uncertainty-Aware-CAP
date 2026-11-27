@@ -233,12 +233,21 @@ def _baseline_count(methods: list[str]) -> int:
     return count
 
 
-def _latex_column_format(methods: list[str], metrics: tuple[str, ...], index_columns: int = 1) -> str:
-    numeric_column = "S[table-format=1.3,table-align-text-post=false]"
+NUMERIC_COLUMN = "S[table-format=1.3,table-align-text-post=false]"
+
+
+def _latex_column_format(
+    methods: list[str],
+    metrics: tuple[str, ...],
+    index_columns: int = 1,
+    numeric_columns: dict[str, str] | None = None,
+) -> str:
+    """``numeric_columns`` overrides the siunitx column of some metrics (``tables/coverage_amplitude.py``)."""
     baseline_count = _baseline_count(methods)
     ours_count = len(methods) - baseline_count
     metric_formats = []
-    for _ in metrics:
+    for metric in metrics:
+        numeric_column = (numeric_columns or {}).get(metric, NUMERIC_COLUMN)
         groups = [numeric_column * count for count in (baseline_count, ours_count) if count]
         metric_formats.append("|".join(groups))
     return "l" * index_columns + "|".join(metric_formats)
@@ -816,9 +825,11 @@ def _render_latex_table(
     metrics: tuple[str, ...],
     row_levels: list[str],
     summary_lines: list[str] | None = None,
+    numeric_columns: dict[str, str] | None = None,
 ) -> str:
     """LaTeX of a table with (method, metric) columns: metric groups, Baseline/Our methods row, rotated names; the
-    ``summary_lines`` (in display column order) go between the results and the closing rule."""
+    ``summary_lines`` (in display column order) go between the results and the closing rule; ``numeric_columns``
+    overrides the siunitx column of some metrics."""
     table = _to_display_column_order(table, methods, metrics)
     styles = _to_display_column_order(styles, methods, metrics)
     latex_columns = _latex_display_columns(table.columns)
@@ -826,7 +837,7 @@ def _render_latex_table(
     styles.columns = latex_columns
 
     latex = table.style.apply(lambda _: styles, axis=None).to_latex(
-        column_format=_latex_column_format(methods, metrics, len(row_levels)),
+        column_format=_latex_column_format(methods, metrics, len(row_levels), numeric_columns),
         hrules=True,
         clines="skip-last;data",
         multicol_align="c|",
