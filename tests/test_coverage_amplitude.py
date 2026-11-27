@@ -65,19 +65,18 @@ class TestCoverageAmplitude(unittest.TestCase):
         self.assertIn("#ffffff", styles.loc[row, ("DoC", "amplitude")])
         self.assertIn(ca.GREEN, styles.loc[row, ("PQ", "amplitude")])
 
-    def test_bold_goes_to_closest_coverage_and_narrowest_amplitude(self):
+    def test_no_bold(self):
         coverage = dict.fromkeys(METHODS, 0.80)
         coverage["SQS-H"] = 0.99
-        coverage["PQ"] = 0.93  # closest to 0.95
+        coverage["PQ"] = 0.93  # closest to 0.95, not bold
         amplitude = {m: 0.1 + 0.01 * i for i, m in enumerate(METHODS)}
-        amplitude["SQS-Hbs"] = 0.01  # narrowest
+        amplitude["SQS-Hbs"] = 0.01  # narrowest, not bold
         mean = _frame(coverage, amplitude).groupby(["classifier", "dataset", "method"])[list(ca.METRICS)].mean()
         mean = mean.unstack("method").swaplevel(0, 1, axis=1)
         mean.columns = mean.columns.set_names(["method", "metric"])
         styles = ca.cell_styles(mean)
         row = ("LR", "d1")
-        bold = [col for col in styles.columns if "bold" in styles.loc[row, col]]
-        self.assertEqual(sorted(bold), [("PQ", "coverage"), ("SQS-Hbs", "amplitude")])
+        self.assertFalse(any("bold" in styles.loc[row, col] for col in styles.columns))
         # coverage 0.80 is 0.15 away: white; 0.93 is in the band: green
         self.assertIn("#ffffff", styles.loc[row, ("DoC", "coverage")])
         self.assertIn(ca.GREEN, styles.loc[row, ("PQ", "coverage")])

@@ -10,15 +10,15 @@ the bags of the pair of:
 
 Both target the realised table of the target bag, as in ``main``.
 
-Colour and bold, per row and score (user's decision of 2026-11-25): hard colours, no gradient, each cell either full
+Colour, per row and score (user's decision of 2026-11-25): hard colours, no gradient, each cell either full
 ``main_tables.MAIN_BEST_RGB`` (the green of the main tables, since 2026-11-27; before, ``rank.BEST_RGB``) or white,
 decided on the printed value (``main_tables.VALUE_FORMAT``):
 
 - coverage: green when the distance $d=\\lvert\\bar c-0.95\\rvert$ from the nominal level is at most
-  ``COVERAGE_BAND`` ($\\bar c\\in[0.85,1]$), the same for over- and under-coverage; the cell with the smallest $d$
-  is in bold;
-- amplitude: green when the mean amplitude is below ``AMPLITUDE_MAX``, independently of the coverage; the narrowest
-  cell is in bold.
+  ``COVERAGE_BAND`` ($\\bar c\\in[0.85,1]$), the same for over- and under-coverage;
+- amplitude: green when the mean amplitude is below ``AMPLITUDE_MAX``, independently of the coverage.
+
+No bold since 2026-11-27 (user's decision; before, the closest coverage and the narrowest amplitude of each row).
 
 There is no significance test, no dagger and no standard deviation.
 """
@@ -90,7 +90,7 @@ def _style(color: str) -> str:
 
 
 def cell_styles(mean: pd.DataFrame) -> pd.DataFrame:
-    """Colour and bold of each cell of ``mean`` (rows: classifier and dataset; columns: (method, metric))."""
+    """Colour of each cell of ``mean`` (rows: classifier and dataset; columns: (method, metric)); no bold."""
     styles = pd.DataFrame("", index=mean.index, columns=mean.columns)
 
     for metric in METRICS:
@@ -100,20 +100,12 @@ def cell_styles(mean: pd.DataFrame) -> pd.DataFrame:
 
         for row_key, values in metric_values.iterrows():
             if metric == "coverage":
-                keys = coverage_distance(values)
                 colors = coverage_distance(_printed(values)).apply(coverage_color)
             else:
-                keys = pd.to_numeric(values, errors="coerce")
                 colors = _printed(values).apply(amplitude_color)
 
             for method, color in colors.items():
                 styles.loc[row_key, (method, metric)] = _style(color)
-
-            best = keys.min(skipna=True)
-            if pd.isna(best):
-                continue
-            for method in keys.index[np.isclose(keys, best)]:
-                styles.loc[row_key, (method, metric)] += " font-weight: bold;"
 
     return styles
 
@@ -147,8 +139,8 @@ def _caption(acc: str, domain: str) -> str:
     return (
         f"Coverage $\\mathcal{{C}}$ and amplitude $\\mathcal{{A}}$ ({main_tables._escape_latex_text(acc)}, "
         f"{main_tables._escape_latex_text(domain)} datasets), mean over the bags, against the realised table of each "
-        f"bag. Coverage: green within ${COVERAGE_BAND:g}$ of the nominal level ${CONFIDENCE_LEVEL:g}$, and the "
-        f"closest is in bold. Amplitude: green below ${AMPLITUDE_MAX:g}$, and the narrowest is in bold."
+        f"bag. Coverage: green within ${COVERAGE_BAND:g}$ of the nominal level ${CONFIDENCE_LEVEL:g}$. "
+        f"Amplitude: green below ${AMPLITUDE_MAX:g}$."
     )
 
 
