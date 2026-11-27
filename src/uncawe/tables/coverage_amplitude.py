@@ -42,8 +42,20 @@ METRICS = ("coverage", "amplitude")
 COVERAGE_BAND = 0.10
 AMPLITUDE_MAX = 0.05  # 0.10 from 2026-11-25 to 2026-11-27 (user's decisions)
 # the cells without the leading zero (".950"), in narrower columns that reserve no integer digit; a coverage of 1.000
-# still prints in full, its integer digit in the space between the columns (user's decision of 2026-11-27)
+# prints as the text "1.00" (_cell_text), as wide as ".950" (user's decisions of 2026-11-27)
 NUMERIC_COLUMN = "S[table-format=0.3,print-zero-integer=false,table-align-text-post=false]"
+
+
+def _cell_text(value: float) -> str:
+    """The text of a cell: below 1 the three decimals of ``main_tables.VALUE_FORMAT``, which siunitx prints without
+    the leading zero (".950"); from 1 on (a coverage of 1.000) two decimals as a braced text cell ("{1.00}"), which
+    siunitx centres in the column and which is as wide as ".950" (user's decision of 2026-11-27)."""
+    if pd.isna(value):
+        return main_tables.EMPTY_CELL
+    text = main_tables._format_value(value)
+    return f"{{{value:.2f}}}" if float(text) >= 1 else text
+
+
 GREEN = main_tables._green_to_white_hex(1.0)  # main_tables.MAIN_BEST_RGB, the green of the main tables
 
 
@@ -124,7 +136,7 @@ def latex_table(df: pd.DataFrame, dataset_order: list[str] | None = None) -> str
         index=main_tables._ordered_row_index(mean.index, dataset_order),
         columns=main_tables._ordered_columns(methods, METRICS),
     )
-    table = main_tables._format_mean_std(mean, mean, show_std=False)
+    table = mean.apply(lambda column: column.map(_cell_text))
     styles = cell_styles(mean)
     return main_tables._render_latex_table(
         table, styles, methods, METRICS, row_levels, numeric_columns=dict.fromkeys(METRICS, NUMERIC_COLUMN)

@@ -82,6 +82,14 @@ class TestCoverageAmplitude(unittest.TestCase):
         self.assertIn("#ffffff", styles.loc[row, ("DoC", "coverage")])
         self.assertIn(ca.GREEN, styles.loc[row, ("PQ", "coverage")])
 
+    def test_one_prints_with_two_decimals_as_text(self):
+        self.assertEqual(ca._cell_text(0.95), "0.950")
+        self.assertEqual(ca._cell_text(1.0), "{1.00}")
+        # 0.9996 prints as 1.000 with three decimals: two decimals as text too
+        self.assertEqual(ca._cell_text(0.9996), "{1.00}")
+        self.assertEqual(ca._cell_text(0.9994), "0.999")
+        self.assertEqual(ca._cell_text(np.nan), main_tables.EMPTY_CELL)
+
     def test_latex_table_has_the_main_table_structure(self):
         coverage = dict.fromkeys(METHODS, 0.95)
         amplitude = dict.fromkeys(METHODS, 0.1)
