@@ -161,6 +161,8 @@ def load_results(base_dir: str, acc: str, domain: str, classifiers: list[str], m
 
 # output subfolder of the main tables with included methods (--include), so that the main tables are not overwritten
 EXTENDED_DIR = "extended"
+# output subfolder of the main tables with an exact list of methods (--methods; user's request of 2026-11-27)
+METHODS_DIR = "methods"
 # the labels of BayCAP-KDEy-h-real and BayCAP-KDEy-mlp-real when both were shown, \bcapkdey{}-h and \bcapkdey{}-mlp
 # (user's decision of 2026-11-24), were dropped by WP-31: \bcapkdey is now BayCAP-KDEy-h-inst, and the two cell
 # pushforwards keep their own labels (tables/common.py:METHOD_LATEX_LABELS)
@@ -1004,10 +1006,26 @@ def _included(pargs) -> tuple[str, ...]:
     return include
 
 
+def _selected_methods(pargs) -> list[str] | None:
+    """The exact columns of ``--methods``, in their order (``None`` without it: the main-table methods plus
+    ``--include``)."""
+    methods = getattr(pargs, "methods", None)
+    if not methods:
+        return None
+    if _included(pargs):
+        raise ValueError("--methods and --include are exclusive.")
+    unknown = [method for method in methods if method not in ordered_method_names()]
+    if unknown:
+        raise ValueError(f"Unknown methods: {', '.join(unknown)}")
+    return list(methods)
+
+
 def _table_dir(pargs) -> str:
     if pargs.table_dir is not None:
         return pargs.table_dir
     base = os.path.join(env.root_dir, "tables", "main")
+    if _selected_methods(pargs) is not None:
+        return os.path.join(base, METHODS_DIR)
     return os.path.join(base, EXTENDED_DIR) if _included(pargs) else base
 
 
@@ -1071,9 +1089,10 @@ def gen_tables(pargs):
 
         name = f"{experiment}_{domain}_{acc}"
         include = _included(pargs)
-        df, dataset_order = load_table_frame(main_base_dir, domain, acc, classifiers, include)
+        methods = _selected_methods(pargs)
+        df, dataset_order = load_table_frame(main_base_dir, domain, acc, classifiers, include, methods=methods)
 
-        tbl = _results_latex_table(df, metrics, pargs.show_std, dataset_order, include)
+        tbl = _results_latex_table(df, metrics, pargs.show_std, dataset_order, include, methods=methods)
         tabular_filename = f"{name}.tex"
         with open(os.path.join(tabular_dir, tabular_filename), "w") as f:
             f.write(tbl)
@@ -1129,6 +1148,13 @@ if __name__ == "__main__":
         default=None,
         help=f"Methods to show next to those of the main tables: stored methods or the -tcal methods of E5.3 "
         f"({', '.join(TCAL_METHODS)}) (output under main/{EXTENDED_DIR}/)",
+    )
+    parser.add_argument(
+        "--methods",
+        nargs="+",
+        default=None,
+        help=f"Exactly these methods, in this order, in place of those of the main tables (exclusive with "
+        f"--include; output under main/{METHODS_DIR}/); a pair without results of a method shows -",
     )
     parser.add_argument(
         "--table-dir",

@@ -1,3 +1,4 @@
+import os
 import re
 import unittest
 
@@ -152,6 +153,39 @@ class TestSummaryRows(unittest.TestCase):
             self.assertTrue(bold)
             self.assertTrue(all(np.isclose(v, min(values)) for v in bold))
         self.assertTrue(latex.rstrip().endswith("\\bottomrule\n\\end{tabular}"))
+
+
+class TestSelectedMethods(unittest.TestCase):
+    # --methods (user's request of 2026-11-27): exactly the given methods, in their order; a missing pair shows -
+    SQS = ["SQS-H", "SQS-H-KDEy", "PQ", "PQ-KDEy", "SQS-Hbs", "SQS-Hbs-KDEy"]
+
+    def test_exact_methods_in_order_with_missing_pairs(self):
+        rng = np.random.default_rng(3)
+        d1 = _bags({m: list(rng.random(10)) for m in self.SQS}, "d1")
+        d2 = _bags({m: list(rng.random(10)) for m in self.SQS if m != "SQS-Hbs-KDEy"}, "d2")
+        df = pd.concat([d1, d2, _bags({"DoC": list(rng.random(10))}, "d1")])
+        latex = main_tables._results_latex_table(df, METRICS, False, ["d1", "d2"], methods=self.SQS)
+        labels = [METHOD_LATEX_LABELS[m] for m in self.SQS]
+        positions = [latex.index(f"\\rotatebox{{90}}{{{label}}}") for label in labels]
+        self.assertEqual(positions, sorted(positions))
+        self.assertNotIn("DoC", latex)
+        self.assertIn(main_tables.EMPTY_CELL, latex)
+        # the average rank of a row leaves out the method without a score there
+        mean = _mean(df.loc[df["method"] != "DoC"])
+        ranks = main_tables.average_ranks(mean, self.SQS, METRICS)
+        self.assertTrue(np.isfinite(ranks[("SQS-Hbs-KDEy", "acc_err")]))
+
+    def test_cli_selection(self):
+        from types import SimpleNamespace
+
+        pargs = SimpleNamespace(methods=self.SQS, include=None, table_dir=None)
+        self.assertEqual(main_tables._selected_methods(pargs), self.SQS)
+        self.assertTrue(main_tables._table_dir(pargs).endswith(os.path.join("main", main_tables.METHODS_DIR)))
+        with self.assertRaises(ValueError):
+            main_tables._selected_methods(SimpleNamespace(methods=self.SQS, include=["DoC"], table_dir=None))
+        with self.assertRaises(ValueError):
+            main_tables._selected_methods(SimpleNamespace(methods=["nope"], include=None, table_dir=None))
+        self.assertIsNone(main_tables._selected_methods(SimpleNamespace(methods=None, include=None, table_dir=None)))
 
 
 class TestIncludedMethods(unittest.TestCase):
