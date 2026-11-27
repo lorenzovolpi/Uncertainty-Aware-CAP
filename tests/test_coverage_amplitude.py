@@ -5,7 +5,6 @@ import pandas as pd
 
 from uncawe.tables import coverage_amplitude as ca
 from uncawe.tables import main as main_tables
-from uncawe.tables import rank
 
 METHODS = list(main_tables.MAIN_METHODS)
 # the coverage/amplitude table shows the methods of the main table without the population BayCAP (BayesCAP-tcal)
@@ -35,7 +34,9 @@ class TestCoverageAmplitude(unittest.TestCase):
         np.testing.assert_allclose(d, [0.05, 0.05, 0.0, 0.95])
 
     def test_coverage_color_is_green_within_the_band_and_white_outside(self):
-        self.assertEqual(ca.coverage_color(0.0), rank._rank_color(1.0))
+        # the green of the main tables
+        self.assertEqual(ca.GREEN, "#" + "".join(f"{c:02x}" for c in main_tables.MAIN_BEST_RGB))
+        self.assertEqual(ca.coverage_color(0.0), ca.GREEN)
         self.assertEqual(ca.coverage_color(ca.COVERAGE_BAND), ca.GREEN)
         self.assertEqual(ca.coverage_color(ca.COVERAGE_BAND + 0.001), "#ffffff")
         self.assertEqual(ca.coverage_color(np.nan), "")

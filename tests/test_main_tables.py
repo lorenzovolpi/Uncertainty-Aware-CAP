@@ -99,17 +99,15 @@ class TestBoldAndColours(unittest.TestCase):
         cells = row.removesuffix(" \\\\").split(" & ")[-len(methods) :]
         self.assertEqual(["\\bfseries" in c for c in cells], [True, True, False])
 
-    def test_green_to_white_with_the_green_of_the_rank_tables(self):
-        from uncawe.tables import rank
-
-        self.assertEqual(main_tables.MAIN_BEST_RGB, rank.BEST_RGB)
+    def test_green_to_white(self):
+        green = "#" + "".join(f"{c:02x}" for c in main_tables.MAIN_BEST_RGB)
         colors = main_tables._best_to_sigma_gradient_colors(pd.Series([0.1, 0.15, 0.2, 0.5]), "acc_err", sigma=0.1)
-        self.assertEqual(colors.iloc[0], rank._rank_color(1.0))
+        self.assertEqual(colors.iloc[0], green)
         self.assertEqual(colors.iloc[2], "#ffffff")
         self.assertEqual(colors.iloc[3], "#ffffff")
         # halfway: halfway between the green and white, never red
         middle = [int(colors.iloc[1][i : i + 2], 16) for i in (1, 3, 5)]
-        expected = [round((255 + c) / 2) for c in rank.BEST_RGB]
+        expected = [round((255 + c) / 2) for c in main_tables.MAIN_BEST_RGB]
         self.assertTrue(all(abs(a - b) <= 1 for a, b in zip(middle, expected)))
 
     def test_single_metric_table_shows_the_metric_name(self):

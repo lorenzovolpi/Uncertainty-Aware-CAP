@@ -11,7 +11,8 @@ the bags of the pair of:
 Both target the realised table of the target bag, as in ``main``.
 
 Colour and bold, per row and score (user's decision of 2026-11-25): hard colours, no gradient, each cell either full
-``rank.BEST_RGB`` or white, decided on the printed value (``main_tables.VALUE_FORMAT``):
+``main_tables.MAIN_BEST_RGB`` (the green of the main tables, since 2026-11-27; before, ``rank.BEST_RGB``) or white,
+decided on the printed value (``main_tables.VALUE_FORMAT``):
 
 - coverage: green when the distance $d=\\lvert\\bar c-0.95\\rvert$ from the nominal level is at most
   ``COVERAGE_BAND`` ($\\bar c\\in[0.85,1]$), the same for over- and under-coverage; the cell with the smallest $d$
@@ -33,7 +34,6 @@ from uncawe import env
 from uncawe.config import CONFIDENCE_LEVEL, get_acc_names
 from uncawe.main import EXPERIMENT
 from uncawe.tables import main as main_tables
-from uncawe.tables import rank
 
 TABLE_NAME = "coverage_amplitude"
 METRICS = ("coverage", "amplitude")
@@ -41,7 +41,7 @@ METRICS = ("coverage", "amplitude")
 # when its value is below AMPLITUDE_MAX (user's decision of 2026-11-25; until then, gradients)
 COVERAGE_BAND = 0.10
 AMPLITUDE_MAX = 0.10
-GREEN = rank._rank_color(1.0)  # rank.BEST_RGB, the colour of the best rank
+GREEN = main_tables._green_to_white_hex(1.0)  # main_tables.MAIN_BEST_RGB, the green of the main tables
 
 
 def coverage_distance(values: pd.Series) -> pd.Series:

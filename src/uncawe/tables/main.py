@@ -31,10 +31,12 @@ BEST_RGB = (172, 207, 173)
 # BEST_RGB = (138, 154, 91)
 # BEST_RGB = (235, 215, 52)
 WILCOXON_ALPHA = 0.01
-# the colour scale of the main tables since 2026-11-27 (user's decision): from the green of the rank tables
-# (tables/rank.py:BEST_RGB) at the best mean of the row to white at one pooled standard deviation from it (before:
-# BEST_RGB to white to WORST_RGB); the other tables that use _gradient_hex keep BEST_RGB and GRADIENT_END
-MAIN_BEST_RGB = (138, 154, 91)
+# the colour scale of the main tables since 2026-11-27 (user's decision): from MAIN_BEST_RGB at the best mean of the
+# row to white at one pooled standard deviation from it (before: BEST_RGB to white to WORST_RGB); MAIN_BEST_RGB was
+# the green of the rank tables (tables/rank.py:BEST_RGB), then a lighter green (user's change of 2026-11-27); the
+# coverage/amplitude table uses it too; the other tables that use _gradient_hex keep BEST_RGB and GRADIENT_END
+# MAIN_BEST_RGB = (138, 154, 91)
+MAIN_BEST_RGB = (197, 205, 173)
 EMPTY_CELL = "\\multicolumn{1}{c}{-}"
 COLOR_MINMAX = "minmax"
 COLOR_SIGMA_ZSCORE = "sigma_zscore"
