@@ -32,7 +32,7 @@ required-environments = "sys_platform == 'linux' and platform_machine == 'aarch6
 constraint-dependencies = ["numpyro<0.22"]
 
 [tool.uv.sources]
-cap-ml = { git = "https://github.com/lorenzovolpi/cap-ml.git", rev = "eefa55063d181f94526595821fafb6606eea0fac" }
+cap-ml = { git = "https://github.com/lorenzovolpi/cap-ml.git", rev = "1dcd1212b0e44b46e43f32572504f9c0f08605e8" }
 pandatex = { git = "https://github.com/lorenzovolpi/pandatex.git" }
 
 
