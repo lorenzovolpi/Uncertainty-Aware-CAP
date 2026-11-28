@@ -9,8 +9,10 @@ against it.
   1)$, ``centre``; $G_e=\operatorname{Dir}(\tfrac1{10}\mathbf 1)$, ``edge``), group of pairs (all, binary $K=2$,
   multiclass $K\ge3$; ``PAIR_GROUPS``) and metric (vanilla accuracy by default), with two panels side by side: the AE
   and the Winkler score of the per-pair means over the $100$ bags (``pair_means``), the pairs drawn as points, on a
-  logarithmic vertical axis. Methods left to right in ``METHOD_ORDER`` (SQS-S, SQS-H, SQS-Hbs, SQS-B, BayCAP-Hf,
-  BayCAP-KDEy, BayCAP-KDEy-cb, without those of ``--exclude-methods``; the panels widen with the number of violins,
+  logarithmic vertical axis. Methods left to right in ``METHOD_ORDER`` (SQS-S, SQS-H, SQS-Hbs, SQS-B and, by default,
+  BayCAP-Hf and BayCAP-KDEy with $\tau$ selected inside the fit, ``BayesCAP-Hf-real-tcal`` and
+  ``BayCAP-KDEy-h-inst-cb-tcal-keep``, since 2026-11-28 in place of the untempered BayCAP-Hf, BayCAP-KDEy and
+  BayCAP-KDEy-cb, which ``--exclude-methods`` can bring back; without those of ``--exclude-methods``; the panels widen with the number of violins,
   ``PANEL_WIDTH``); a method without a prior has one violin, a method with a prior three, the wrong-side prior on the
   left, the uniform prior in the middle and the right-side prior on the right. The uniform prior and the methods
   without a prior are drawn light and hatched, the informative priors solid. A white dot marks the median and a black
@@ -45,12 +47,12 @@ from matplotlib.ticker import FixedLocator
 from scipy.stats import gaussian_kde
 
 from uncawe import env
-from uncawe.experiments.binform import E55_DISTRIBUTIONS, E55_PRIOR_BASES, SQS_B
+from uncawe.experiments.binform import E55_DISTRIBUTIONS, SQS_B
 from uncawe.experiments.metrics import get_acc_names
 from uncawe.plots.binform_prior import plot_winkler
 from uncawe.plots.common import ACC_NAME, METHOD_COLORS, font_size, method_plot_label
 from uncawe.tables.binform_prior import ACC_LABELS
-from uncawe.tables.binform_side_prior import INFORMATIVE_ROLES, NO_PRIOR, ROLE_LABELS, csv_path
+from uncawe.tables.binform_side_prior import INFORMATIVE_ROLES, NO_PRIOR, PRIOR_BASES, ROLE_LABELS, csv_path
 
 PLOT_NAME = "binform_side_prior"
 FIGURES = ("pair-violins", "bag-violins", "winkler")
@@ -78,8 +80,13 @@ METHOD_ORDER = (
     "BayesCAP-Hf-real",
     "BayCAP-KDEy-h-inst",
     "BayCAP-KDEy-h-inst-cb",
+    "BayesCAP-Hf-real-tcal",
+    "BayCAP-KDEy-h-inst-cb-tcal-keep",
 )
-DEFAULT_EXCLUDE = ("PQ-KDEy", "SQS-H-KDEy", "SQS-Hbs-KDEy")
+# since 2026-11-28 (user's decision) the BayCAP methods of the violins are BayCAP-Hf and BayCAP-KDEy with tau selected
+# inside the fit (WP-34), in place of the untempered BayCAP-Hf, BayCAP-KDEy and BayCAP-KDEy-cb
+UNTEMPERED_BASES = ("BayesCAP-Hf-real", "BayCAP-KDEy-h-inst", "BayCAP-KDEy-h-inst-cb")
+DEFAULT_EXCLUDE = ("PQ-KDEy", "SQS-H-KDEy", "SQS-Hbs-KDEy", *UNTEMPERED_BASES)
 SIDE_ROLES = ("wrong", "uniform", "right")
 ROLE_TICKS = {"wrong": "wrong", "uniform": "uniform", "right": "right", NO_PRIOR: "no prior"}
 GROUP_GAP = 0.9
@@ -118,7 +125,7 @@ def violin_cells(exclude=DEFAULT_EXCLUDE) -> list[tuple[str, str, float]]:
     for method in METHOD_ORDER:
         if method in exclude:
             continue
-        roles = SIDE_ROLES if method in E55_PRIOR_BASES else (NO_PRIOR,)
+        roles = SIDE_ROLES if method in PRIOR_BASES else (NO_PRIOR,)
         for role in roles:
             cells.append((method, role, position))
             position += 1.0
@@ -265,7 +272,7 @@ def plot_scatter(table: pd.DataFrame, method: str, distribution: str, acc_name: 
     """The scatter of E5.4 for E5.5 (uniform against right-side and wrong-side prior); ``None`` without rows or for a
     method without a prior."""
     rows = table.loc[(table["distribution"] == distribution) & (table["method"] == method)]
-    if rows.empty or method not in E55_PRIOR_BASES:
+    if rows.empty or method not in PRIOR_BASES:
         return None
     title = f"E5.5, {method_plot_label(method)}: {DISTRIBUTION_TITLES[distribution]} ({ACC_LABELS[acc_name]})"
     return plot_winkler(rows, method, acc_name, priors=INFORMATIVE_ROLES, labels=ROLE_LABELS, title=title)
@@ -311,14 +318,14 @@ def generate_plots(args):
 def parse_args(argv: list[str] | None = None):
     parser = ArgumentParser(description="Plots of E5.5, right-side and wrong-side priors under strong shifts.")
     parser.add_argument("--figures", nargs="+", choices=FIGURES, default=list(DEFAULT_FIGURES))
-    parser.add_argument("--methods", nargs="+", choices=E55_PRIOR_BASES, default=list(E55_PRIOR_BASES))
+    parser.add_argument("--methods", nargs="+", choices=PRIOR_BASES, default=list(PRIOR_BASES))
     # the paper leaves SQS-B out of the violins (uncawe/paper.py, user's decision of 2026-11-25)
     parser.add_argument(
         "--exclude-methods",
         nargs="*",
         choices=METHOD_ORDER,
         default=list(DEFAULT_EXCLUDE),
-        help="Methods left out of the violins (default: the PACC references, WP-36)",
+        help="Methods left out of the violins (default: the KDEy references, WP-36, and the untempered BayCAP methods)",
     )
     parser.add_argument("--distributions", nargs="+", choices=E55_DISTRIBUTIONS, default=list(E55_DISTRIBUTIONS))
     parser.add_argument("--groups", nargs="+", choices=PAIR_GROUPS, default=list(PAIR_GROUPS))

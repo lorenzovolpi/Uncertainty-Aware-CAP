@@ -178,9 +178,13 @@ E55_PRIOR_BASES = ("BayesCAP-Hf-real", *E55_KDEY_BASES, SQS_B)
 E55_SQS_KDEY_REFERENCES = ("SQS-H-KDEy", "SQS-Hbs-KDEy", "PQ-KDEy")
 E55_REFERENCES = ("SQS-H", "SQS-Hbs", "PQ", *E55_SQS_KDEY_REFERENCES)
 # WP-34 (user's decision of 2026-11-25): the two methods with tau selected inside the fit, with each prior on pi^Q and
-# tau selected under that prior (the calibration bags stay UPP); apart from E55_PRIOR_BASES, so that the tables and
-# plots of E5.5 are unchanged; not BayesCAP-tcal and BayesCAP-real-tcal, whose bases are not in E5.5
+# tau selected under that prior (the calibration bags stay UPP); apart from E55_PRIOR_BASES; the tables of E5.5 read
+# two of them since 2026-11-28 (E55_TABLE_TCAL_BASES); not BayesCAP-tcal and BayesCAP-real-tcal, whose bases are not
+# in E5.5
 E55_TCAL_BASES = ("BayesCAP-Hf-real-tcal", "BayCAP-KDEy-h-inst-cb-tcal-keep", "BayCAP-KDEy-h-inst-cb-tcal-resel")
+# the methods of WP-34 read by the tables and plots of E5.5 since 2026-11-28 (user's decision), as methods with a prior;
+# without -tcal-resel (user's decision of 2026-11-27)
+E55_TABLE_TCAL_BASES = ("BayesCAP-Hf-real-tcal", "BayCAP-KDEy-h-inst-cb-tcal-keep")
 # name -> (base method, prior); the prior is None for the methods without a prior on pi^Q
 E55_METHODS = (
     {f"{base}_{prior}": (base, prior) for base in E55_PRIOR_BASES for prior in E55_PRIORS}

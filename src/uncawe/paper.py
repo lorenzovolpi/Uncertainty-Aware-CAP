@@ -92,6 +92,9 @@ SHIFT_PROFILE = Command(
 # the KDEy versions of the SQS methods, in E5.5 and E4.4 again since 2026-11-28 but not in the paper's figures, which
 # would otherwise draw them (--exclude-methods replaces the default of the plots, which leaves them out)
 SQS_KDEY = ("SQS-H-KDEy", "SQS-Hbs-KDEy", "PQ-KDEy")
+# the violins of E5.5 show BayCAP-Hf and BayCAP-KDEy with tau selected inside the fit (WP-34) in place of these
+# untempered methods (user's decision of 2026-11-28; plots/binform_side_prior.py:UNTEMPERED_BASES)
+E55_UNTEMPERED = ("BayesCAP-Hf-real", "BayCAP-KDEy-h-inst", "BayCAP-KDEy-h-inst-cb")
 BINFORM_SIDE_PRIOR = Command(
     "plot-binform-side-prior",
     "python -m uncawe.plots.binform_side_prior",
@@ -105,6 +108,7 @@ BINFORM_SIDE_PRIOR = Command(
         "--exclude-methods",
         "SQS-B",
         *SQS_KDEY,
+        *E55_UNTEMPERED,
     ),
 )
 PQ_RHO = Command("plot-pq-rho", "python -m uncawe.plots.pq_rho", ("--metrics", "vanilla_accuracy"))

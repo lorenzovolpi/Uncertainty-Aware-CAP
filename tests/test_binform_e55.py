@@ -86,7 +86,7 @@ class DistributionsTest(unittest.TestCase):
 
 
 # the methods with a prior on pi^Q (four since card WP-33: BayCAP-Hf, the two per-instance BayCAP-KDEy, SQS-B)
-N_PRIOR_BASES = len(binform.E55_PRIOR_BASES)
+N_PRIOR_BASES = len(bsp.PRIOR_BASES)
 # the methods without a prior: the PACC references and, since 2026-11-28 again, their KDEy versions (WP-36)
 N_REFS = len(binform.E55_REFERENCES)
 
@@ -252,7 +252,10 @@ class TaskTest(unittest.TestCase):
             self.assertFalse(any(name.endswith("_edge") for _, name, _ in tasks))
             # distributions x (methods without _edge) x pairs; the methods without a prior once per distribution
             self.assertEqual(
-                len(tasks), 2 * ((N_PRIOR_BASES + len(binform.E55_TCAL_BASES)) * 2 + len(binform.E55_REFERENCES)) * 2
+                len(tasks),
+                2
+                * ((len(binform.E55_PRIOR_BASES) + len(binform.E55_TCAL_BASES)) * 2 + len(binform.E55_REFERENCES))
+                * 2,
             )
             for distribution in binform.E55_DISTRIBUTIONS:
                 block = [name for _, name, d in tasks if d == distribution]
@@ -492,7 +495,7 @@ class TablesTest(unittest.TestCase):
 
     def test_pair_table(self):
         self.assertEqual(len(self.table), 2 * len(bsp.METHODS) * len(PAIRS))
-        informed = self.table["method"].isin(binform.E55_PRIOR_BASES)
+        informed = self.table["method"].isin(bsp.PRIOR_BASES)
         part = self.table.loc[informed]
         self.assertTrue((part["d_w_know"] > 0).all())
         self.assertTrue((part["d_w_wrong"] > 0).all())
@@ -598,29 +601,23 @@ class TablesTest(unittest.TestCase):
 
     def test_violin_cells_and_floor(self):
         cells = plots.violin_cells()
-        self.assertEqual(len(cells), 3 + 4 * 3)
+        # the references with PACC (with KDEy on 2026-11-26, card WP-36), SQS-B, and since 2026-11-28 the two BayCAP
+        # methods with tau selected inside the fit (WP-34) in place of the three untempered ones
+        self.assertEqual(len(cells), 3 + 3 * 3)
         methods = list(dict.fromkeys(method for method, _, _ in cells))
         self.assertEqual(
             methods,
-            # the references with PACC (with KDEy on 2026-11-26, card WP-36)
-            [
-                "PQ",
-                "SQS-H",
-                "SQS-Hbs",
-                "SQS-B",
-                "BayesCAP-Hf-real",
-                "BayCAP-KDEy-h-inst",
-                "BayCAP-KDEy-h-inst-cb",
-            ],
+            ["PQ", "SQS-H", "SQS-Hbs", "SQS-B", "BayesCAP-Hf-real-tcal", "BayCAP-KDEy-h-inst-cb-tcal-keep"],
         )
+        untempered = list(dict.fromkeys(m for m, _, _ in plots.violin_cells(plots.DEFAULT_EXCLUDE[:3])))[4:7]
         self.assertEqual(
-            [plots.short_label(m) for m in methods][-3:],
+            [plots.short_label(m) for m in untempered],
             ["BayCAP-Hf-untempered", "BayCAP-KDEy-h-inst", "BayCAP-KDEy-cb"],
         )
         # wrong side on the left, uniform in the middle, right side on the right
         self.assertEqual([role for method, role, _ in cells if method == "SQS-B"], ["wrong", "uniform", "right"])
         self.assertEqual([role for method, role, _ in cells if method == "PQ"], ["none"])
-        self.assertEqual(len(plots.violin_cells(())), N_REFS + 4 * 3)
+        self.assertEqual(len(plots.violin_cells(())), N_REFS + N_PRIOR_BASES * 3)
         positions = [position for _, _, position in cells]
         self.assertEqual(positions, sorted(positions))
         values = plots.log_values(pd.DataFrame({"ae": [0.0, 1e-7, 0.01, np.nan]}), "ae")
@@ -629,7 +626,7 @@ class TablesTest(unittest.TestCase):
     def test_excluded_methods_have_no_violin(self):
         exclude = [*plots.DEFAULT_EXCLUDE, "SQS-B"]
         cells = plots.violin_cells(exclude)
-        self.assertEqual(len(cells), 3 + 3 * 3)
+        self.assertEqual(len(cells), 3 + 2 * 3)
         self.assertNotIn("SQS-B", [method for method, _, _ in cells])
         fig = plots.plot_violins(self.bags, "edge", exclude=exclude)
         self.assertEqual(len(fig.axes[0].get_xticklabels()), len(cells))
@@ -697,11 +694,22 @@ class TablesTest(unittest.TestCase):
         self.assertEqual([t.get_text() for t in fig.legends[0].get_texts()], ["median", "mean"])
         plt.close(fig)
 
+    def test_default_violins_have_the_tcal_baycap_methods(self):
+        # user's decision of 2026-11-28: BayCAP-Hf and BayCAP-KDEy with tau selected inside the fit (WP-34)
+        methods = list(dict.fromkeys(method for method, *_ in plots.violin_cells()))
+        self.assertEqual(
+            methods, ["PQ", "SQS-H", "SQS-Hbs", "SQS-B", "BayesCAP-Hf-real-tcal", "BayCAP-KDEy-h-inst-cb-tcal-keep"]
+        )
+        roles = [role for method, role, _ in plots.violin_cells() if method == "BayesCAP-Hf-real-tcal"]
+        self.assertEqual(roles, ["wrong", "uniform", "right"])
+        self.assertEqual(bsp.PRIOR_BASES[-2:], binform.E55_TABLE_TCAL_BASES)
+        self.assertNotIn("BayCAP-KDEy-h-inst-cb-tcal-resel", bsp.METHODS)
+
     def test_pair_violins(self):
         means = plots.pair_means(self.bags)
         self.assertEqual(len(means), len(self.bags.groupby(plots.PAIR_KEYS)))
         # the per-pair means are those of the per-pair table
-        for method in binform.E55_PRIOR_BASES:
+        for method in bsp.PRIOR_BASES:
             for role in bsp.ROLES:
                 for distribution in binform.E55_DISTRIBUTIONS:
                     mine = means.loc[

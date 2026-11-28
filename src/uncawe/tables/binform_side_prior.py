@@ -6,7 +6,9 @@ from one of two symmetric distributions with mean $\mathbf 1/K$, concentrated ($
 1)$, ``centre``) or sparse ($G_e=\operatorname{Dir}(\tfrac1{10}\mathbf 1)$, ``edge``). ``BayesCAP-Hf-real``
 (BayCAP-Hf), ``BayCAP-KDEy-h-inst`` (BayCAP-KDEy) and ``BayCAP-KDEy-h-inst-cb`` (BayCAP-KDEy-cb) (since card WP-33, in
 place of ``BayCAP-KDEy-mlp-real``, whose results are invalidated; ``experiments/binform.py:E55_PRIOR_BASES``) and
-``SQS-B`` run on each set of bags with three priors on $\pi^Q$:
+``SQS-B`` run on each set of bags with three priors on $\pi^Q$, and so do ``BayesCAP-Hf-real-tcal`` and
+``BayCAP-KDEy-h-inst-cb-tcal-keep`` (card WP-34, $\tau$ selected inside the fit under each prior; read since 2026-11-28,
+user's decision; ``PRIOR_BASES``):
 uniform, ``centre`` ($\operatorname{Dir}(3\cdot\mathbf 1)$) and ``edge`` ($\operatorname{Dir}(\tfrac13\mathbf 1)$). For
 the bags of a distribution, the prior on its side is the right-side one (``right``) and the other the wrong-side one
 (``wrong``); neither equals the distribution. ``SQS-H``, ``SQS-Hbs`` and ``PQ`` (SQS-S) take no prior on $\pi^Q$ and run
@@ -56,6 +58,7 @@ from uncawe.experiments.binform import (
     E55_PRIORS,
     E55_REFERENCES,
     E55_SIZE,
+    E55_TABLE_TCAL_BASES,
     e55_experiment,
 )
 from uncawe.experiments.metrics import get_acc_names
@@ -74,7 +77,10 @@ INFORMATIVE_ROLES = ("right", "wrong")
 # the role of the methods without a prior on pi^Q
 NO_PRIOR = "none"
 ALL_ROLES = (*ROLES, NO_PRIOR)
-METHODS = (*E55_PRIOR_BASES, *E55_REFERENCES)
+# the methods with a prior on pi^Q: those of E5.5 and, since 2026-11-28 (user's decision), BayCAP-Hf and BayCAP-KDEy
+# with tau selected inside the fit (WP-34), tau selected under each prior
+PRIOR_BASES = (*E55_PRIOR_BASES, *E55_TABLE_TCAL_BASES)
+METHODS = (*PRIOR_BASES, *E55_REFERENCES)
 
 
 def method_name(base: str, prior: str | None) -> str:
@@ -82,7 +88,7 @@ def method_name(base: str, prior: str | None) -> str:
     return base if prior is None else f"{base}_{prior}"
 
 
-assert all(method_name(base, prior) in E55_METHODS for base in E55_PRIOR_BASES for prior in E55_PRIORS)
+assert all(method_name(base, prior) in E55_METHODS for base in PRIOR_BASES for prior in E55_PRIORS)
 assert all(method_name(base, None) in E55_METHODS for base in E55_REFERENCES)
 
 
@@ -203,8 +209,8 @@ def distribution_rows(
                 "classifier": key[1],
                 "n_classes": n_classes,
                 "n_bags": len(first),
-                "right_prior": priors["right"] if base in E55_PRIOR_BASES else None,
-                "wrong_prior": priors["wrong"] if base in E55_PRIOR_BASES else None,
+                "right_prior": priors["right"] if base in PRIOR_BASES else None,
+                "wrong_prior": priors["wrong"] if base in PRIOR_BASES else None,
                 "absent_classes": absent,
             }
             for role in ALL_ROLES:
@@ -234,7 +240,7 @@ def distribution_rows(
                         }
                         | {name: getattr(values, name) for name in (*SCORES, "failed", "divergent")}
                     )
-            if base in E55_PRIOR_BASES:
+            if base in PRIOR_BASES:
                 row["d_w_know"] = row["uniform_winkler"] - row["right_winkler"]
                 row["d_w_wrong"] = row["wrong_winkler"] - row["uniform_winkler"]
                 reference = row["uniform_amplitude"]
@@ -288,7 +294,7 @@ def summary_table(table: pd.DataFrame) -> pd.DataFrame:
             for base, part in part_k.groupby("method", sort=False):
                 uniform_w = part["uniform_winkler"].to_numpy(dtype=float)
                 datasets = part.groupby("dataset", sort=False)
-                for role in ROLES if base in E55_PRIOR_BASES else (NO_PRIOR,):
+                for role in ROLES if base in PRIOR_BASES else (NO_PRIOR,):
                     row = {
                         "acc_name": acc_name,
                         "distribution": distribution,
