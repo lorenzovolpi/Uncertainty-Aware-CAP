@@ -26,6 +26,10 @@ size by ``DODGE`` times the spacing (in decades) between consecutive sizes, so t
   ($1/\sqrt2$), $50\%$, $35\%$ ($1/(2\sqrt2)$) and $25\%$ (``LEVEL_TICKS``); until 2026-11-28 a level where a pair has a
   class with fewer than ``MIN_CLASS_COUNT`` validation instances had a grey tick label with $^*$, no longer marked
   (user's decision; the tables still flag it).
+- ``u-times`` and ``v-times`` (since 2026-11-28, user's request): the same figures with two panels, the training
+  time (the fit of a task, on $V$, with the selection of $\tau$ of the methods of WP-34) and the average test time
+  per bag, means over the $V$ seeds of the times stored once per task (``tables/target_size.py:cost_table``), on a
+  logarithmic vertical axis; the times depend on the load of the machine during the runs.
 
 A method without a finite value for every dataset and size of the figure (a run not yet complete) is left out of it,
 with a warning (``complete_methods``, since 2026-11-28, user's decision). No figure title since 2026-11-28 (user's
@@ -54,7 +58,7 @@ from uncawe.experiments.target_size import E44_LEVELS, E44_METHODS, EXPERIMENT
 from uncawe.plots.common import dataset_bars, font_size
 from uncawe.tables.target_size_scores import CHECK_DATASET, SHORT_LABELS, compute, load_results, part_rows
 
-FIGURES = {"u-scores": "a", "v-scores": "b"}
+FIGURES = {"u-scores": "a", "v-scores": "b", "u-times": "a", "v-times": "b"}
 # on 2026-11-26 the SQS methods with PACC were left out by default, in favour of their KDEy versions (card WP-36); on
 # 2026-11-27 no method (user's decision); since 2026-11-28 the KDEy versions are among E44_METHODS again but not drawn by default: the PACC versions are the
 # SQS methods of main (user's decision of 2026-11-27)
@@ -115,6 +119,12 @@ PANELS = (
     (("ae", "AE", True), ("winkler", "W", True)),
     (("amplitude", "Amplitude", True), ("coverage", "Coverage", False)),
 )
+# the times figures (since 2026-11-28, user's request): the fitting time of a task and the mean time per bag, from
+# the cost table of the module of the tables (tables/target_size.py:cost_table), on a logarithmic vertical axis since
+# they differ by orders of magnitude between the methods
+TIME_PANELS = ((("t_train", "Training time (s)", True), ("t_test_ave", "Avg. test time per bag (s)", True)),)
+LOG_AXES = {"t_train", "t_test_ave"}
+FIGURE_PANELS = {"u-scores": PANELS, "v-scores": PANELS, "u-times": TIME_PANELS, "v-times": TIME_PANELS}
 NOMINAL_COVERAGE = 0.95
 NOMINAL_LINE = {"color": "0.4", "linewidth": 0.8, "linestyle": "--", "zorder": 1}
 # sideways shift between consecutive methods, as a fraction of the spacing (in decades) between consecutive sizes
@@ -126,13 +136,27 @@ def subset_name(without: str | None) -> str:
     return "all" if without is None else f"without {without}"
 
 
-def dataset_rows(pairs: pd.DataFrame, part: str, without: str | None = None) -> pd.DataFrame:
-    """The rows of a part of E4.4 (``x`` the size that varies), without the dataset ``without``, with the scores
-    averaged over the classifiers of each dataset, and whether a pair of the dataset is flagged at that size."""
+def panel_scores(panels=PANELS) -> list[str]:
+    return [score for row in panels for score, _, _ in row]
+
+
+def time_pairs(cost: pd.DataFrame) -> pd.DataFrame:
+    """The cost table (``tables/target_size_scores.py:compute``, per method, dataset, classifier, $|U|$ and level, the
+    means over the $V$ seeds of ``t_train`` and ``t_test_ave``) as rows of ``pairs`` for ``dataset_rows``."""
+    rows = cost.rename(columns={"t_train_mean": "t_train", "t_test_ave_mean": "t_test_ave"}).copy()
+    rows["v_fraction"] = rows["v_level"].map(E44_LEVELS)
+    rows["below_threshold"] = False
+    return rows
+
+
+def dataset_rows(pairs: pd.DataFrame, part: str, without: str | None = None, panels=PANELS) -> pd.DataFrame:
+    """The rows of a part of E4.4 (``x`` the size that varies), without the dataset ``without``, with the scores of
+    ``panels`` averaged over the classifiers of each dataset, and whether a pair of the dataset is flagged at that
+    size."""
     rows = part_rows(pairs, part)
     if without is not None:
         rows = rows.loc[rows["dataset"] != without]
-    scores = [score for row in PANELS for score, _, _ in row]
+    scores = panel_scores(panels)
     return (
         rows.groupby(["method", "dataset", "x"], as_index=False)
         .agg(**{score: (score, "mean") for score in scores}, below_threshold=("below_threshold", "any"))
@@ -140,12 +164,12 @@ def dataset_rows(pairs: pd.DataFrame, part: str, without: str | None = None) -> 
     )
 
 
-def complete_methods(rows: pd.DataFrame, methods: list[str]) -> tuple[list[str], list[str]]:
-    """The methods of ``methods`` with a finite value of every score of ``PANELS`` for every dataset and size of
+def complete_methods(rows: pd.DataFrame, methods: list[str], panels=PANELS) -> tuple[list[str], list[str]]:
+    """The methods of ``methods`` with a finite value of every score of ``panels`` for every dataset and size of
     ``rows`` (those found for any of ``methods``), and the others; since 2026-11-28 (user's decision) the others are
     left out of the figure, so that a run not yet complete (e.g. E4.4b of part of the methods) does not stop it."""
     rows = rows.loc[rows["method"].isin(methods)]
-    scores = [score for row in PANELS for score, _, _ in row]
+    scores = panel_scores(panels)
     grid = pd.MultiIndex.from_product([sorted(rows["dataset"].unique()), sorted(rows["x"].unique())])
     kept, left_out = [], []
     for method in methods:
@@ -156,16 +180,17 @@ def complete_methods(rows: pd.DataFrame, methods: list[str]) -> tuple[list[str],
     return kept, left_out
 
 
-def plot_scores(pairs: pd.DataFrame, part: str, without: str | None = None, exclude=()):
-    """One figure of a part of E4.4: AE and $W$ in the first row, amplitude and coverage in the second, against $|U|$
+def plot_scores(pairs: pd.DataFrame, part: str, without: str | None = None, exclude=(), panels=PANELS):
+    """One figure of a part of E4.4: the panels of ``panels`` (by default AE and $W$ in the first row, amplitude and
+    coverage in the second; ``TIME_PANELS`` for the times, with ``pairs`` from ``time_pairs``), against $|U|$
     (part ``a``) or the fraction of $V$ (part ``b``), one line per method with the means and bars of
     ``plots/common.py:dataset_bars``; the methods of ``exclude`` are not drawn, nor, with a warning, those without
     every dataset and size (``complete_methods``); no figure title since 2026-11-28 (user's decision)."""
-    rows = dataset_rows(pairs, part, without)
+    rows = dataset_rows(pairs, part, without, panels)
     if rows.empty or rows["x"].nunique() < 2:
         raise RuntimeError(f"No results of E4.4{part} at two or more sizes.")
     methods = [m for m in PLOT_ORDER if m in set(rows["method"]) and m not in exclude]
-    methods, left_out = complete_methods(rows, methods)
+    methods, left_out = complete_methods(rows, methods, panels)
     if left_out:
         print(f"E4.4{part}: left out, results not complete for every dataset and size: {', '.join(left_out)}")
     if not methods:
@@ -175,9 +200,9 @@ def plot_scores(pairs: pd.DataFrame, part: str, without: str | None = None, excl
         raise RuntimeError(f"No results of E4.4{part} at two or more sizes.")
     sizes = np.sort(rows["x"].unique())
     step = float(np.median(np.diff(np.log10(sizes))))
-    n_rows, n_cols = len(PANELS), len(PANELS[0])
+    n_rows, n_cols = len(panels), len(panels[0])
     fig, axes = plt.subplots(n_rows, n_cols, figsize=(4.6 * n_cols, 3.4 * n_rows), squeeze=False)
-    for r, panel_row in enumerate(PANELS):
+    for r, panel_row in enumerate(panels):
         for ax, (name, label, geometric) in zip(axes[r], panel_row):
             bars = dataset_bars(rows, name, "x", methods, log=geometric)
             for i, method in enumerate(methods):
@@ -197,6 +222,8 @@ def plot_scores(pairs: pd.DataFrame, part: str, without: str | None = None, excl
                     capthick=0.9,
                 )
             ax.set_xscale("log")
+            if name in LOG_AXES:
+                ax.set_yscale("log")
             if name == "coverage":
                 ax.axhline(NOMINAL_COVERAGE, **NOMINAL_LINE)
             ax.grid(which="major", color="#e5e5e5", linewidth=0.5)
@@ -221,7 +248,7 @@ def plot_scores(pairs: pd.DataFrame, part: str, without: str | None = None, excl
     ]
     fig.legend(handles=handles, loc="lower center", ncol=len(handles), fontsize=font_size(8), frameon=False)
     # no figure title since 2026-11-28 (user's decision): the file name gives the part and the subset of datasets
-    fig.tight_layout(rect=(0, 0.05, 1, 1))
+    fig.tight_layout(rect=(0, 0.1 / n_rows, 1, 1))
     return fig
 
 
@@ -231,12 +258,20 @@ def out_dir(figure: str) -> str:
     return path
 
 
-def generate_plots(args, pairs: pd.DataFrame | None = None):
+def generate_plots(args, pairs: pd.DataFrame | None = None, times: pd.DataFrame | None = None):
+    """The figures of ``args.figures``; ``pairs`` and ``times`` (from ``time_pairs``) are computed from the stored
+    results when ``pairs`` is not given."""
     if pairs is None:
-        pairs = compute(load_results(datasets=args.datasets), split=False)["pairs"]
+        out = compute(load_results(datasets=args.datasets), split=False)
+        pairs, times = out["pairs"], time_pairs(out["cost"])
     for name in args.figures:
+        panels = FIGURE_PANELS[name]
+        rows = times if panels is TIME_PANELS else pairs
+        if rows is None:
+            print(f"{name} not drawn: no times given")
+            continue
         try:
-            fig = plot_scores(pairs, FIGURES[name], without=args.without, exclude=args.exclude_methods)
+            fig = plot_scores(rows, FIGURES[name], without=args.without, exclude=args.exclude_methods, panels=panels)
         except RuntimeError as error:
             print(f"{name} not drawn: {error}")
             continue

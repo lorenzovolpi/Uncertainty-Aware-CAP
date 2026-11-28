@@ -342,6 +342,9 @@ class TestRunTask(unittest.TestCase):
 # --------------------------------------------------------------------------------------------------- tables, plots
 
 
+TRAIN_TIMES = {"BayesCAP-Hf-real": 50.0, "SQS-H": 2.0, "PQ": 0.5}
+
+
 def _synthetic_results(seed=0, n_bags=4):
     """Stored-like rows of E4.4: two datasets (one of them poker_hand, flagged at 1/4), three methods, part a (full V at
     three sizes) and part b (|U|=1000, three levels, two seeds each), three prevalences."""
@@ -391,8 +394,9 @@ def _synthetic_results(seed=0, n_bags=4):
                                 "estim_accs": estim,
                                 "estim_acc_ranges": draws,
                                 "acc_err": abs(estim - np.trace(true)),
-                                "t_train": 1.0,
-                                "t_test_ave": 0.1,
+                                # times stored once per task: per method, growing with |V| and |U|
+                                "t_train": TRAIN_TIMES[method] * fraction * (1 + v_seed),
+                                "t_test_ave": TRAIN_TIMES[method] * size / 1e4,
                             }
                         )
     return pd.DataFrame(rows)
@@ -507,13 +511,15 @@ class TestScores(unittest.TestCase):
                 self.assertTrue(os.path.exists(os.path.join(folder, f"{tables.stem(part)}_doc.tex")))
             args = plots.parse_args(["--no-svg", "--add-stem", "test"])
             with patch.object(plots.env, "root_dir", folder):
-                plots.generate_plots(args, pairs=self.out["pairs"])
+                plots.generate_plots(args, pairs=self.out["pairs"], times=plots.time_pairs(self.out["cost"]))
                 args = plots.parse_args(["--no-svg", "--without", "--figures", "v-scores"])
                 plots.generate_plots(args, pairs=self.out["pairs"])
             for figure, stem in (
                 ("u_scores", "target_size_u-scores_test"),
                 ("v_scores", "target_size_v-scores_test"),
                 ("v_scores", "target_size_v-scores_without_poker_hand"),
+                ("u_times", "target_size_u-times_test"),
+                ("v_times", "target_size_v-times_test"),
             ):
                 self.assertTrue(os.path.exists(os.path.join(folder, "plots", "target_size", figure, f"{stem}.png")))
 
@@ -566,6 +572,29 @@ class TestScores(unittest.TestCase):
             plots.plot_scores(
                 pairs.loc[~partial | (pairs["method"] != "PQ")], "b", exclude=["SQS-H", "BayesCAP-Hf-real"]
             )
+
+    def test_time_figures(self):
+        # user's request of 2026-11-28: training and average test time, in the fashion of the score figures
+        times = plots.time_pairs(self.out["cost"])
+        for part in ("a", "b"):
+            fig = plots.plot_scores(times, part, panels=plots.TIME_PANELS)
+            axes = fig.axes[:2]
+            self.assertEqual([ax.get_ylabel() for ax in axes], ["Training time (s)", "Avg. test time per bag (s)"])
+            self.assertEqual([ax.get_yscale() for ax in axes], ["log", "log"])
+            self.assertEqual(len(axes[0].containers), 3)
+            self.assertIsNone(fig._suptitle)
+            plt.close(fig)
+        # the points are the geometric means over the datasets of the means over the V seeds
+        rows = plots.dataset_rows(times, "b", panels=plots.TIME_PANELS)
+        half = rows.loc[(rows["method"] == "PQ") & np.isclose(rows["x"], 0.5), "t_train"]
+        np.testing.assert_allclose(half, 0.5 * 0.5 * 1.5)
+        fig = plots.plot_scores(times, "b", panels=plots.TIME_PANELS)
+        order = [m for m in plots.PLOT_ORDER if m in set(rows["method"])]
+        bars = dataset_bars(rows, "t_train", "x", order)
+        first = bars.loc[bars["method"] == order[0]].sort_values("x")
+        np.testing.assert_allclose(fig.axes[0].containers[0].lines[0].get_ydata(), first["value"])
+        plt.close(fig)
+        self.assertEqual(plots.parse_args([]).figures, ["u-scores", "v-scores", "u-times", "v-times"])
 
     def test_no_figure_title(self):
         for part in ("a", "b"):
