@@ -193,6 +193,8 @@ class TestMethods(unittest.TestCase):
                 "BayesCAP-Hf-real",
                 "BayCAP-KDEy-h-inst",
                 "BayCAP-KDEy-h-inst-cb",
+                "BayesCAP-tcal",
+                "BayesCAP-real-tcal",
                 "BayesCAP-Hf-real-tcal",
                 "BayCAP-KDEy-h-inst-cb-tcal-keep",
                 "SQS-B",
@@ -211,6 +213,9 @@ class TestMethods(unittest.TestCase):
                 "BayesCAP-Hf-real",
                 "BayCAP-KDEy-h-inst",
                 "BayCAP-KDEy-h-inst-cb",
+                # BayCAP-pop and BayCAP-sample with tau calibrated since 2026-11-28
+                "BayesCAP-tcal",
+                "BayesCAP-real-tcal",
                 "BayesCAP-Hf-real-tcal",
                 "BayCAP-KDEy-h-inst-cb-tcal-keep",
                 # the KDEy versions of card WP-36, each after its PACC version, back since 2026-11-28

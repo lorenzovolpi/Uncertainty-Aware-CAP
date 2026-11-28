@@ -106,7 +106,14 @@ class MethodsTest(unittest.TestCase):
         # the methods of WP-34 with each prior, after those of E5.5
         tcal = [
             f"{b}_{p}"
-            for b in ("BayesCAP-Hf-real-tcal", "BayCAP-KDEy-h-inst-cb-tcal-keep", "BayCAP-KDEy-h-inst-cb-tcal-resel")
+            for b in (
+                # BayCAP-pop and BayCAP-sample since 2026-11-28 (user's decision)
+                "BayesCAP-tcal",
+                "BayesCAP-real-tcal",
+                "BayesCAP-Hf-real-tcal",
+                "BayCAP-KDEy-h-inst-cb-tcal-keep",
+                "BayCAP-KDEy-h-inst-cb-tcal-resel",
+            )
             for p in ("uniform", "centre", "edge")
         ]
         # the references, with PACC and, since 2026-11-28 again (dropped on 2026-11-27), with KDEy (card WP-36)

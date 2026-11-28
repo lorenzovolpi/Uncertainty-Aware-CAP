@@ -10,8 +10,8 @@ input and a fixed $\hat C$), both with the realised pushforward, built as in ``m
 (``true_cts``). $h$ is never retrained and the split $L/V$ of the pretrain files is unchanged.
 
 **E4.4 (WP-28).** The methods ``E44_METHODS``: ``BayesCAP-Hf-real``, the BayCAP-KDEy methods, since WP-34 the methods
-with $\tau$ selected inside the fit (``E44_TCAL_METHODS``: those of ``experiments/methods.py:TCAL_VARIANTS`` whose
-base is in E4.4; ``methods/tcal.py``, on
+with $\tau$ selected inside the fit (``E44_TCAL_METHODS``: ``BayesCAP-tcal`` and ``BayesCAP-real-tcal`` since
+2026-11-28, ``BayesCAP-Hf-real-tcal``, ``BayCAP-KDEy-h-inst-cb-tcal-keep``; ``methods/tcal.py``, on
 calibration bags of $|U|$ instances from half of the $V$ of the task, $\tau=1$ where it cannot be split), and ``SQS-H``,
 ``SQS-Hbs``, ``PQ`` (SQS-S), their versions with KDEy as quantifier (card WP-36: ``SQS-H-KDEy``, ``SQS-Hbs-KDEy``,
 ``PQ-KDEy``; dropped on 2026-11-27, back since 2026-11-28) and ``SQS-B``, built as in ``main`` except that the SQS methods draw bags of ``sample_size``
@@ -128,8 +128,14 @@ METHODS = ("BayesCAP-Hf-real", "BayCAP-KDEy-mlp-real")
 E44_KDEY_METHODS = ("BayCAP-KDEy-h-inst", "BayCAP-KDEy-h-inst-cb")
 # WP-34 (user's decision of 2026-11-25): the two methods with tau selected inside the fit, on calibration bags of the
 # size of the target bags and, in E4.4b, on the subsampled V of each level (fallback to tau=1 where V cannot be split)
-# (not BayesCAP-tcal and BayesCAP-real-tcal, whose bases are not in E4.4)
-E44_TCAL_METHODS = ("BayesCAP-Hf-real-tcal", "BayCAP-KDEy-h-inst-cb-tcal-keep")
+# BayesCAP-tcal (BayCAP-pop) and BayesCAP-real-tcal (BayCAP-sample) since 2026-11-28 (user's decision), first, in the
+# order of the main tables (their bases at tau=1 are not in E4.4)
+E44_TCAL_METHODS = (
+    "BayesCAP-tcal",
+    "BayesCAP-real-tcal",
+    "BayesCAP-Hf-real-tcal",
+    "BayCAP-KDEy-h-inst-cb-tcal-keep",
+)
 # -tcal-resel, buildable by make_method but not among E44_METHODS since 2026-11-27 (user's decision: not used in the
 # paper); its stored cells of E4.4a (stopped on 2026-11-26) stay on disk but are not read
 E44_DROPPED_TCAL_METHODS = ("BayCAP-KDEy-h-inst-cb-tcal-resel",)

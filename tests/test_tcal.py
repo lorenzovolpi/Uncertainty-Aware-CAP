@@ -497,16 +497,25 @@ class FactoryTest(unittest.TestCase):
         np.testing.assert_array_equal(base.prior, [3.0, 3.0])
 
     def test_target_size_and_binform(self):
-        # only the methods whose base is in E4.4 and E5.5 (not BayesCAP-tcal and BayesCAP-real-tcal, user's decision of
-        # 2026-11-25)
-        in_studies = set(em.TCAL_VARIANTS) - {"BayesCAP-tcal", "BayesCAP-real-tcal"}
-        # -tcal-resel not in E4.4 since 2026-11-27 (user's decision), still buildable by make_method
+        # E4.4: every method of WP-34 but -tcal-resel (dropped on 2026-11-27, still buildable by make_method);
+        # BayesCAP-tcal and BayesCAP-real-tcal since 2026-11-28 (user's decision), first; their bases are not in E4.4
         resel = {"BayCAP-KDEy-h-inst-cb-tcal-resel"}
-        self.assertEqual(set(target_size.E44_TCAL_METHODS), in_studies - resel)
+        pop_sample = ("BayesCAP-tcal", "BayesCAP-real-tcal")
+        self.assertEqual(set(target_size.E44_TCAL_METHODS), set(em.TCAL_VARIANTS) - resel)
+        self.assertEqual(target_size.E44_TCAL_METHODS[:2], pop_sample)
         self.assertEqual(set(target_size.E44_DROPPED_TCAL_METHODS), resel)
-        self.assertTrue(in_studies - resel <= set(target_size.E44_METHODS))
+        self.assertTrue(set(target_size.E44_TCAL_METHODS) <= set(target_size.E44_METHODS))
         self.assertFalse(resel & set(target_size.E44_METHODS))
         self.assertFalse({"BayesCAP", "BayesCAP-real"} & set(target_size.E44_METHODS))
+        for name in em.TCAL_VARIANTS:
+            method = target_size.make_method(name, 300)
+            self.assertEqual(method.cal_bag_size, 300)
+        self.assertEqual(
+            target_size.make_method("BayesCAP-tcal", 300).base_factory(temperature=1.0).estimand, "population"
+        )
+        # E5.5: every method of WP-34, BayesCAP-tcal and BayesCAP-real-tcal first since 2026-11-28 (user's decision)
+        in_studies = set(em.TCAL_VARIANTS)
+        self.assertEqual(E55_TCAL_BASES[:2], pop_sample)
         for name in in_studies:
             method = target_size.make_method(name, 300)
             self.assertEqual(method.cal_bag_size, 300)

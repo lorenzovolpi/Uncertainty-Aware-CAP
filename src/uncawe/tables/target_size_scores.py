@@ -85,7 +85,9 @@ SHORT_LABELS = {
     "BayCAP-KDEy-h-inst": "BayCAP-KDEy-h-inst",
     "BayCAP-KDEy-h-inst-cb": "BayCAP-KDEy-cb",
     "BayCAP-KDEy-mlp-real": "BayCAP-KDEy-mlp-real",
-    # WP-34
+    # WP-34 (BayCAP-pop and BayCAP-sample in E4.4 since 2026-11-28)
+    "BayesCAP-tcal": "BayCAP-pop",
+    "BayesCAP-real-tcal": "BayCAP-sample",
     "BayesCAP-Hf-real-tcal": "BayCAP-Hf",
     "BayCAP-KDEy-h-inst-cb-tcal-keep": "BayCAP-KDEy",
     "BayCAP-KDEy-h-inst-cb-tcal-resel": "BayCAP-KDEy-cb-tcal-resel",

@@ -176,4 +176,5 @@ class SqsKdeyStudiesTest(unittest.TestCase):
             with self.subTest(method=kdey):
                 self.assertEqual(binform.E55_METHODS[kdey], (kdey, None))
                 self.assertEqual(bsp.METHOD_ORDER.index(kdey), bsp.METHOD_ORDER.index(pacc) + 1)
-        self.assertEqual(set(bsp.DEFAULT_EXCLUDE), set(KDEY))
+        # with the untempered BayCAP methods since 2026-11-28 (41ba097)
+        self.assertTrue(set(KDEY) <= set(bsp.DEFAULT_EXCLUDE))

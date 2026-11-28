@@ -58,7 +58,9 @@ METHOD_COLORS = {
     "BayCAP-KDEy-h-inst-cb": "#e377c2",
     # the former BayCAP-KDEy (invalidated), no longer among E44_METHODS (card WP-33)
     "BayCAP-KDEy-mlp-real": "#7f7f7f",
-    # WP-34
+    # WP-34 (BayCAP-pop and BayCAP-sample in E4.4 since 2026-11-28, with their colours of plots/common.py)
+    "BayesCAP-tcal": "#B35A00",
+    "BayesCAP-real-tcal": "#5C4033",
     "BayesCAP-Hf-real-tcal": "#17becf",
     "BayCAP-KDEy-h-inst-cb-tcal-keep": "#bcbd22",
     "BayCAP-KDEy-h-inst-cb-tcal-resel": "#dbdb8d",
