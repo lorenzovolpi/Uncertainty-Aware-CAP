@@ -259,6 +259,36 @@ class PredistRedrawTest(unittest.TestCase):
             with self.assertRaises(FileNotFoundError):
                 predist_plots.redraw(["d1/LR/0"])
 
+    def test_layout(self):
+        # user's decisions of 2026-11-29: no figure title, distance titles, AE W C A under each panel, short legend,
+        # half-transparent target markers
+        import tempfile
+
+        from uncawe.plots import predist as predist_plots
+
+        closed = []
+        with (
+            tempfile.TemporaryDirectory() as root,
+            mock.patch("uncawe.env.root_dir", root),
+            mock.patch.object(predist_plots.plt, "close", side_effect=closed.append),
+        ):
+            self._store(root)
+            predist_plots.redraw(["d0/LR/0"], formats=("png",))
+        fig = closed[0]
+        self.assertIsNone(fig._suptitle)
+        self.assertEqual([ax.get_title() for ax in fig.axes], ["L1", "Hellinger", "Jensen-Shannon"])
+        scores = [t.get_text() for t in fig.axes[0].texts if t.get_text().startswith("AE=")]
+        self.assertEqual(len(scores), 1)
+        self.assertEqual([part.split("=")[0] for part in scores[0].split()], ["AE", "W", "C", "A"])
+        self.assertEqual(
+            [t.get_text() for t in fig.legends[0].get_texts()],
+            ["Selected bags (true)", "Selected bags (estimated)", "Target bag (true)", "Target bag (estimated)"],
+        )
+        targets = [c for c in fig.axes[0].collections if c.get_label().startswith("Target bag")]
+        self.assertEqual([c.get_facecolor()[0][3] for c in targets], [0.5, 0.5])
+        self.assertEqual([c.get_edgecolor()[0][3] for c in targets], [1.0, 1.0])
+        predist_plots.plt.close(fig)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -6,6 +6,10 @@ panel per distance with the true and estimated prevalences of the selected valid
 default ``PAPER_SAMPLES``, the three of the paper; user's decision of 2026-11-28) as pdf and png, under
 ``<OUT_DIR>/uncawe/plots/predist/<dataset>/``, with the names the experiment gives them. Every score is against the
 realised table of the test bag.
+
+Layout (user's decisions of 2026-11-29): no figure title; panel titles L1, Hellinger, Jensen-Shannon; under each
+panel AE, W, C (coverage of the bag, 0 or 1) and A (amplitude); legend ``LEGEND_LABELS``; the fill of the two target
+markers half transparent.
 """
 
 import os
@@ -19,6 +23,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 from cap.models.confidence import PrediQuant
+from matplotlib.colors import to_rgba
 from matplotlib.patches import Polygon
 
 import uncawe.env as env
@@ -32,6 +37,17 @@ from uncawe.experiments.predist_io import load_existing, result_path
 PAPER_SAMPLES = ("academic-success/LR/0", "page_block/LR/1", "page_block/LR/4")
 EXPERIMENT_FORMATS = ("png", "svg")
 FIGURE_FORMATS = ("pdf", "png")
+# panel titles and legend labels (user's decisions of 2026-11-29); the prevalences drawn are the true and the
+# estimated ones of the selected validation bags and of the target (test) bag
+DISTANCE_TITLES = {"l1": "L1", "hellinger": "Hellinger", "jensen-shannon": "Jensen-Shannon"}
+LEGEND_LABELS = {
+    "true val": "Selected bags (true)",
+    "pred val": "Selected bags (estimated)",
+    "true test": "Target bag (true)",
+    "pred test": "Target bag (estimated)",
+}
+# opacity of the fill of the two target markers, so that both show where they overlap (outlines opaque)
+TARGET_FILL_ALPHA = 0.5
 
 
 def _safe_name(name: str) -> str:
@@ -95,8 +111,8 @@ def _draw_simplex_panel(
     ax.add_patch(Polygon(triangle, closed=True, facecolor="white", edgecolor="black", linewidth=1.2))
 
     for points_xy, face_color, edge_color, label in (
-        (true_val_xy, "#54A24B", "#347433", "true val"),
-        (predicted_val_xy, "#4C78A8", "#2F5F93", "pred val"),
+        (true_val_xy, "#54A24B", "#347433", LEGEND_LABELS["true val"]),
+        (predicted_val_xy, "#4C78A8", "#2F5F93", LEGEND_LABELS["pred val"]),
     ):
         ax.scatter(points_xy[:, 0], points_xy[:, 1], s=13, color=edge_color, alpha=0.50, label=label)
         hull = _convex_hull(points_xy)
@@ -111,21 +127,21 @@ def _draw_simplex_panel(
         [true_test_xy[0]],
         [true_test_xy[1]],
         s=82,
-        color="#E45756",
+        facecolor=to_rgba("#E45756", TARGET_FILL_ALPHA),
         edgecolor="black",
         linewidth=0.6,
-        label="true test",
+        label=LEGEND_LABELS["true test"],
         zorder=5,
     )
     ax.scatter(
         [predicted_test_xy[0]],
         [predicted_test_xy[1]],
         s=82,
-        color="#F58518",
+        facecolor=to_rgba("#F58518", TARGET_FILL_ALPHA),
         edgecolor="black",
         linewidth=0.6,
         marker="D",
-        label="pred test",
+        label=LEGEND_LABELS["pred test"],
         zorder=6,
     )
     labels = [r"$p_0$", r"$p_1$", r"$p_2$"]
@@ -133,18 +149,18 @@ def _draw_simplex_panel(
     for xy, label, offset in zip(triangle, labels, offsets):
         ax.text(xy[0] + offset[0], xy[1] + offset[1], label, fontsize=11)
 
-    ax.set_title(f"{distance} | max d={dist_max:.3f}", fontsize=10)
+    ax.set_title(DISTANCE_TITLES.get(str(distance), str(distance)), fontsize=12, pad=16)
     ax.set_aspect("equal")
     ax.set_xlim(-0.08, 1.08)
     ax.set_ylim(-0.08, np.sqrt(3) / 2 + 0.08)
     ax.text(
         0.5,
         -0.11,
-        f"AE={acc_abs_error:.3f}  cov={ci_coverage:.0f}  amp={ci_amplitude:.3f}  W={ci_winkler:.3f}",
+        f"AE={acc_abs_error:.3f}   W={ci_winkler:.3f}   C={ci_coverage:.0f}   A={ci_amplitude:.3f}",
         transform=ax.transAxes,
         ha="center",
         va="top",
-        fontsize=9,
+        fontsize=10,
     )
     ax.axis("off")
 
@@ -207,10 +223,9 @@ def plot_grouped_sample(
             row["ci_winkler"],
         )
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", ncol=4, frameon=False, fontsize=9)
-    fig.suptitle(f"{dataset} | {acc_name} | {classifier} | sample {sample_id:02d}", fontsize=12)
+    fig.legend(handles, labels, loc="lower center", ncol=4, frameon=False, fontsize=10, markerscale=1.3)
     fig.tight_layout()
-    fig.subplots_adjust(bottom=0.20, top=0.86)
+    fig.subplots_adjust(bottom=0.20, top=0.92)
     stem = _plot_stem(dataset, classifier, acc_name, sample_id, method_name)
     for fmt in formats:
         fig.savefig(f"{stem}.{fmt}", **({"dpi": 180} if fmt == "png" else {}))
