@@ -24,7 +24,7 @@ DEFAULT_METHODS = ["DoC", "QuAcc_NxN", "O-LEAP", "SQS-H", "SQS-Hbs", "PQ", "Baye
 # methods of the coverage vs amplitude figure stay distinct, new ones for LEAP (#00441B), DoC (#BCBD22) and SQS-S
 # (#E7298A, PQ); the methods that had one of these colours got another (BayesCAP, BayCAP-KDEy-h-inst-tcal,
 # BayCAP-KDEy-Hf-mlp-real); the shift profile, the E5.5 violins, the E4.4 figures and the coverage vs amplitude figure
-# read this dictionary
+# read this dictionary; AC #0072B2 since 2026-11-28 (user's decision; #4C78A8 before), more distinct from SQS-Hbs
 METHOD_COLORS = {
     "O-LEAP": "#00441B",
     "BayesCAP": "#FF7F0E",
@@ -82,7 +82,7 @@ METHOD_COLORS = {
     # E8.1: Average Confidence with LasCal and the central interval (card WP-29)
     "AC": "#8C564B",
     # E8.3: AC and L-CBPE with label-shift binning (card WP-32)
-    "AC-LSB": "#4C78A8",
+    "AC-LSB": "#0072B2",
     "L-CBPE-LSB": "#17BECF",
     # E8.2: the rate matrix of V rescaled by a point quantifier, and the oracle reference (card WP-30)
     "CTT-KDEy": "#1F77B4",

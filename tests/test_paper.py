@@ -117,7 +117,7 @@ class TestManifest(unittest.TestCase):
         from uncawe.plots.common import METHOD_COLORS
 
         expected = {
-            "AC-LSB": "#4C78A8",
+            "AC-LSB": "#0072B2",
             "SQS-Hbs": "#B279A2",
             "SQS-B": "#F58518",
             "BayesCAP-Hf-real-tcal": "#E45756",
