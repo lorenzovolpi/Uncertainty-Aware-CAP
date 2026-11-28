@@ -78,6 +78,7 @@ from typing import Literal
 
 import jax
 import numpy as np
+import pandas as pd
 import quapy as qp
 from cap import env as capenv
 from cap.models.confidence import ACC_BayesCAP
@@ -905,6 +906,42 @@ def _e55_method_order(method_name: str) -> int:
     return (*E55_PRIOR_BASES, *E55_TCAL_BASES, *E55_REFERENCES).index(base)
 
 
+# the stored results whose timings estimate the cost of a task of E5.5: those of main, metric vanilla accuracy
+E55_COST_EXPERIMENT = "main"
+E55_COST_ACC = "vanilla_accuracy"
+
+
+def e55_task_cost(p: PretrainInfo, method_name: str) -> float | None:
+    """The estimated duration in seconds of the task of ``method_name`` on the pair ``p``: the stored training time
+    plus ``NUM_TEST`` times the mean test time of its base (the method without the prior) in ``main``; ``None`` when
+    ``main`` has no result of the base on the pair. Only the order of the tasks depends on it, not the results."""
+    base = E55_METHODS[method_name][0]
+    path = local_path(p.domain, p.d_info.name, p.h_info.full_name, base, E55_COST_ACC, experiment=E55_COST_EXPERIMENT)
+    if not os.path.exists(path):
+        return None
+    try:
+        times = pd.read_parquet(path, columns=["t_train", "t_test_ave"])
+    except (OSError, ValueError, KeyError):
+        return None
+    if times.empty:
+        return None
+    return float(times["t_train"].iloc[0] + NUM_TEST * times["t_test_ave"].iloc[0])
+
+
+def _e55_longest_first(tasks: list, costs: dict) -> list:
+    """``tasks`` (``(info_path, method_name, distribution, n_classes)``) by distribution, then longest first: the
+    tasks without a stored timing first, by decreasing number of classes, then the others by decreasing estimated
+    cost; ties keep the order of ``tasks`` (stable sort)."""
+
+    def key(task):
+        path, method_name, distribution, n_classes = task
+        cost = costs[(path, method_name)]
+        unknown = cost is None
+        return (E55_DISTRIBUTIONS.index(distribution), not unknown, -n_classes if unknown else -cost)
+
+    return sorted(tasks, key=key)
+
+
 def e55_tasks(
     datasets: list[str] | None = None,
     classifiers: list[str] | None = None,
@@ -913,8 +950,9 @@ def e55_tasks(
     log: Logger | None = None,
 ) -> list[tuple[str, str, str]]:
     """The tasks of E5.5 still to run, ``(info_path, method_name, distribution)``: the pairs of ``main`` restricted by
-    the arguments (e.g. the pilot), by distribution, then BayCAP-Hf, BayCAP-KDEy, SQS-B and the methods without a
-    prior."""
+    the arguments (e.g. the pilot), by distribution, then longest first (``e55_task_cost``, ``_e55_longest_first``;
+    since 2026-11-28, before by method, BayCAP-Hf, BayCAP-KDEy, SQS-B and the methods without a prior, then by pair in
+    the order of the pretrain files). The order changes no result."""
     distributions = list(E55_DISTRIBUTIONS) if distributions is None else distributions
     methods = list(E55_METHODS) if methods is None else methods
     unknown = sorted(set(methods) - set(E55_METHODS)) + sorted(set(distributions) - set(E55_DISTRIBUTIONS))
@@ -931,7 +969,7 @@ def e55_tasks(
             continue
         paths.append((path, p))
 
-    tasks = []
+    tasks, costs = [], {}
     for distribution in sorted(distributions, key=E55_DISTRIBUTIONS.index):
         for method_name in sorted(methods, key=_e55_method_order):
             for path, p in paths:
@@ -939,8 +977,13 @@ def e55_tasks(
                     if log is not None:
                         log.info(f"[{p.h_info.name}@{p.d_info.name}] {method_name} {distribution} exists, skipping")
                     continue
-                tasks.append((path, method_name, distribution))
-    return tasks
+                if (path, method_name) not in costs:
+                    costs[(path, method_name)] = e55_task_cost(p, method_name)
+                tasks.append((path, method_name, distribution, int(p.d_info.n_classes)))
+    if log is not None and tasks:
+        n_unknown = sum(costs[(path, name)] is None for path, name, *_ in tasks)
+        log.info(f"E5.5: {len(tasks)} tasks, longest first ({n_unknown} without a stored timing in main)")
+    return [task[:3] for task in _e55_longest_first(tasks, costs)]
 
 
 def e55_experiments(

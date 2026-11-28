@@ -21,6 +21,7 @@ from cap.models.confidence import RQBS, PrediQuant
 from quapy.data import LabelledCollection
 from test_binform_e51 import _frame, _true_ct
 
+from uncawe import env as uncawe_env
 from uncawe.experiments import binform
 from uncawe.experiments.methods import BAYES_N_JOBS, SQS_B, gen_methods
 from uncawe.methods.baycap import BayCAP
@@ -186,6 +187,10 @@ def _info(name="wine", classifier="LR", k=3):
     )
 
 
+def _path(infos: dict, p) -> str:
+    return next(path for path, info in infos.items() if info is p)
+
+
 class TaskTest(unittest.TestCase):
     def _task(self, method_name, distribution):
         p = _info("wine", "LR", 3)
@@ -234,7 +239,14 @@ class TaskTest(unittest.TestCase):
 
     def test_tasks_order_and_filters(self):
         a, b, c = self._patched_paths()
-        with a, b, c, patch.object(binform, "_e55_all_results_exist", side_effect=lambda p, m, d: m.endswith("_edge")):
+        with (
+            a,
+            b,
+            c,
+            patch.object(binform, "_e55_all_results_exist", side_effect=lambda p, m, d: m.endswith("_edge")),
+            # no stored timing and one K: the longest-first sort keeps the order by method, then pair
+            patch.object(binform, "e55_task_cost", return_value=None),
+        ):
             tasks = binform.e55_tasks()
             self.assertEqual({path for path, *_ in tasks}, {"a", "b"})
             self.assertFalse(any(name.endswith("_edge") for _, name, _ in tasks))
@@ -258,6 +270,51 @@ class TaskTest(unittest.TestCase):
                 binform.e55_tasks(methods=["BayesCAP-Hf-real_well"])
             with self.assertRaises(ValueError):
                 binform.e55_tasks(distributions=["uniform"])
+
+    def test_tasks_longest_first(self):
+        # since 2026-11-28: per distribution, the tasks without a stored timing first (decreasing K), then by
+        # decreasing estimated cost; the tasks are the same as before, only their order changes
+        infos = {"a": _info("wine", "LR", 3), "b": _info("wine", "kNN", 3), "c": _info("big", "LR", 10)}
+        costs = {
+            ("a", "BayesCAP-Hf-real-tcal_uniform"): 100.0,
+            ("b", "BayesCAP-Hf-real-tcal_uniform"): 300.0,
+            ("c", "BayesCAP-Hf-real-tcal_uniform"): None,
+            ("a", "BayCAP-KDEy-h-inst-cb-tcal-keep_uniform"): 200.0,
+            ("b", "BayCAP-KDEy-h-inst-cb-tcal-keep_uniform"): 50.0,
+            ("c", "BayCAP-KDEy-h-inst-cb-tcal-keep_uniform"): None,
+        }
+        methods = ["BayesCAP-Hf-real-tcal_uniform", "BayCAP-KDEy-h-inst-cb-tcal-keep_uniform"]
+        with (
+            patch.object(binform, "load_info_paths", return_value=list(infos)),
+            patch.object(binform.PretrainInfo, "load", side_effect=lambda path, fast: infos[path]),
+            patch.object(binform, "get_filtered_datasets", return_value=["wine", "big"]),
+            patch.object(binform, "_e55_all_results_exist", return_value=False),
+            patch.object(binform, "e55_task_cost", side_effect=lambda p, m: costs[(_path(infos, p), m)]),
+        ):
+            tasks = binform.e55_tasks(methods=methods)
+        hf, keep = methods
+        expected = [
+            ("c", hf),
+            ("c", keep),
+            ("b", hf),
+            ("a", keep),
+            ("a", hf),
+            ("b", keep),
+        ]
+        self.assertEqual(tasks, [(path, name, d) for d in binform.E55_DISTRIBUTIONS for path, name in expected])
+
+    def test_task_cost_from_main(self):
+        p = _info("wine", "LR", 3)
+        with tempfile.TemporaryDirectory() as root, patch.object(uncawe_env, "root_dir", root):
+            self.assertIsNone(binform.e55_task_cost(p, "BayesCAP-Hf-real-tcal_edge"))
+            path = binform.local_path(
+                "classic", "wine", "LR", "BayesCAP-Hf-real-tcal", "vanilla_accuracy", experiment="main"
+            )
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            pd.DataFrame({"t_train": [1000.0, 1000.0], "t_test_ave": [2.5, 2.5]}).to_parquet(path)
+            # the base of the method with a prior, training plus NUM_TEST bags
+            self.assertEqual(binform.e55_task_cost(p, "BayesCAP-Hf-real-tcal_edge"), 1000.0 + binform.NUM_TEST * 2.5)
+            self.assertIsNone(binform.e55_task_cost(p, "SQS-H"))
 
     def test_pools(self):
         tasks = [
