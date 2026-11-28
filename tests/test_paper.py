@@ -139,7 +139,7 @@ class TestManifest(unittest.TestCase):
         names = [os.path.basename(a.source) for a in artefacts]
         self.assertEqual(
             names,
-            ["target_size_u-scores", "target_size_v-scores", "target_size_u-times", "target_size_v-times"],
+            ["target_size_u-scores", "target_size_v-scores", "target_size_times"],
         )
         self.assertEqual([f"target_size_{name}" for name in target_size_scores.parse_args([]).figures], names)
 

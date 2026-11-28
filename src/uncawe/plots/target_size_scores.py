@@ -26,10 +26,12 @@ size by ``DODGE`` times the spacing (in decades) between consecutive sizes, so t
   ($1/\sqrt2$), $50\%$, $35\%$ ($1/(2\sqrt2)$) and $25\%$ (``LEVEL_TICKS``); until 2026-11-28 a level where a pair has a
   class with fewer than ``MIN_CLASS_COUNT`` validation instances had a grey tick label with $^*$, no longer marked
   (user's decision; the tables still flag it).
-- ``u-times`` and ``v-times`` (since 2026-11-28, user's request): the same figures with two panels, the training
-  time (the fit of a task, on $V$, with the selection of $\tau$ of the methods of WP-34) and the average test time
-  per bag, means over the $V$ seeds of the times stored once per task (``tables/target_size.py:cost_table``), on a
-  logarithmic vertical axis; the times depend on the load of the machine during the runs.
+- ``times`` (since 2026-11-28, user's decision; on 2026-11-28 first ``u-times`` and ``v-times``, both times against one
+  size): two panels, on the left the training time (the fit of a task, on $V$, with the selection of $\tau$ of the
+  methods of WP-34) against the fraction of $V$ (E4.4b, $|U|=1000$), on the right the average test time per bag
+  against $|U|$ (E4.4a, full $V$); means over the $V$ seeds of the times stored once per task
+  (``tables/target_size.py:cost_table``), on a logarithmic vertical axis; each panel leaves out the methods not
+  complete there; the times depend on the load of the machine during the runs.
 
 A method without a finite value for every dataset and size of the figure (a run not yet complete) is left out of it,
 with a warning (``complete_methods``, since 2026-11-28, user's decision). No figure title since 2026-11-28 (user's
@@ -58,7 +60,7 @@ from uncawe.experiments.target_size import E44_LEVELS, E44_METHODS, EXPERIMENT
 from uncawe.plots.common import METHOD_COLORS, dataset_bars, font_size
 from uncawe.tables.target_size_scores import CHECK_DATASET, SHORT_LABELS, compute, load_results, part_rows
 
-FIGURES = {"u-scores": "a", "v-scores": "b", "u-times": "a", "v-times": "b"}
+FIGURES = {"u-scores": "a", "v-scores": "b", "times": None}
 # on 2026-11-26 the SQS methods with PACC were left out by default, in favour of their KDEy versions (card WP-36); on
 # 2026-11-27 no method (user's decision); since 2026-11-28 the KDEy versions are among E44_METHODS again but not drawn by default: the PACC versions are the
 # SQS methods of main (user's decision of 2026-11-27)
@@ -101,9 +103,14 @@ PANELS = (
 # the times figures (since 2026-11-28, user's request): the fitting time of a task and the mean time per bag, from
 # the cost table of the module of the tables (tables/target_size.py:cost_table), on a logarithmic vertical axis since
 # they differ by orders of magnitude between the methods
-TIME_PANELS = ((("t_train", "Training time (s)", True), ("t_test_ave", "Avg. test time per bag (s)", True)),)
+# since 2026-11-28 (user's decision) one figure, ``times``, in place of ``u-times`` and ``v-times`` (both panels against
+# |U| or against the fraction of V): the training time against the fraction of V (part b) on the left, the average
+# test time per bag against |U| (part a) on the right; (panel, part)
+TIME_PANELS = (
+    (("t_train", "Training time (s)", True), "b"),
+    (("t_test_ave", "Avg. test time per bag (s)", True), "a"),
+)
 LOG_AXES = {"t_train", "t_test_ave"}
-FIGURE_PANELS = {"u-scores": PANELS, "v-scores": PANELS, "u-times": TIME_PANELS, "v-times": TIME_PANELS}
 NOMINAL_COVERAGE = 0.95
 NOMINAL_LINE = {"color": "0.4", "linewidth": 0.8, "linestyle": "--", "zorder": 1}
 # sideways shift between consecutive methods, as a fraction of the spacing (in decades) between consecutive sizes
@@ -159,75 +166,110 @@ def complete_methods(rows: pd.DataFrame, methods: list[str], panels=PANELS) -> t
     return kept, left_out
 
 
-def plot_scores(pairs: pd.DataFrame, part: str, without: str | None = None, exclude=(), panels=PANELS):
-    """One figure of a part of E4.4: the panels of ``panels`` (by default AE and $W$ in the first row, amplitude and
-    coverage in the second; ``TIME_PANELS`` for the times, with ``pairs`` from ``time_pairs``), against $|U|$
-    (part ``a``) or the fraction of $V$ (part ``b``), one line per method with the means and bars of
-    ``plots/common.py:dataset_bars``; the methods of ``exclude`` are not drawn, nor, with a warning, those without
-    every dataset and size (``complete_methods``); no figure title since 2026-11-28 (user's decision)."""
+def _panel_rows(
+    pairs: pd.DataFrame, part: str, without: str | None, exclude, panels, where: str
+) -> tuple[pd.DataFrame, list[str]]:
+    """The rows of ``dataset_rows`` of a part and the methods drawn there: in ``PLOT_ORDER``, without those of
+    ``exclude`` and, with a warning, those without every dataset and size (``complete_methods``)."""
     rows = dataset_rows(pairs, part, without, panels)
     if rows.empty or rows["x"].nunique() < 2:
-        raise RuntimeError(f"No results of E4.4{part} at two or more sizes.")
+        raise RuntimeError(f"No results of {where} at two or more sizes.")
     methods = [m for m in PLOT_ORDER if m in set(rows["method"]) and m not in exclude]
     methods, left_out = complete_methods(rows, methods, panels)
     if left_out:
-        print(f"E4.4{part}: left out, results not complete for every dataset and size: {', '.join(left_out)}")
+        print(f"{where}: left out, results not complete for every dataset and size: {', '.join(left_out)}")
     if not methods:
-        raise RuntimeError(f"No method of E4.4{part} has results for every dataset and size.")
+        raise RuntimeError(f"No method of {where} has results for every dataset and size.")
     rows = rows.loc[rows["method"].isin(methods)]
     if rows["x"].nunique() < 2:
-        raise RuntimeError(f"No results of E4.4{part} at two or more sizes.")
+        raise RuntimeError(f"No results of {where} at two or more sizes.")
+    return rows, methods
+
+
+def _draw_panel(ax, rows: pd.DataFrame, methods: list[str], panel: tuple, part: str, order: list[str]) -> None:
+    """One panel: per method of ``methods``, the means and bars of ``plots/common.py:dataset_bars`` against $|U|$
+    (part ``a``) or the fraction of $V$ (part ``b``); a method is shifted sideways by its position in ``order``."""
+    name, label, geometric = panel
     sizes = np.sort(rows["x"].unique())
     step = float(np.median(np.diff(np.log10(sizes))))
-    n_rows, n_cols = len(panels), len(panels[0])
-    fig, axes = plt.subplots(n_rows, n_cols, figsize=(4.6 * n_cols, 3.4 * n_rows), squeeze=False)
-    for r, panel_row in enumerate(panels):
-        for ax, (name, label, geometric) in zip(axes[r], panel_row):
-            bars = dataset_bars(rows, name, "x", methods, log=geometric)
-            for i, method in enumerate(methods):
-                line = bars.loc[bars["method"] == method].sort_values("x")
-                shift = 10 ** (DODGE * step * (i - (len(methods) - 1) / 2))
-                y = line["value"].to_numpy()
-                ax.errorbar(
-                    line["x"] * shift,
-                    y,
-                    yerr=[y - line["lower"].to_numpy(), line["upper"].to_numpy() - y],
-                    color=METHOD_COLORS.get(method, "black"),
-                    linewidth=1.4,
-                    marker="o",
-                    markersize=3.5,
-                    elinewidth=0.9,
-                    capsize=2.5,
-                    capthick=0.9,
-                )
-            ax.set_xscale("log")
-            if name in LOG_AXES:
-                ax.set_yscale("log")
-            if name == "coverage":
-                ax.axhline(NOMINAL_COVERAGE, **NOMINAL_LINE)
-            ax.grid(which="major", color="#e5e5e5", linewidth=0.5)
-            ax.tick_params(labelsize=font_size(7))
-            ax.set_ylabel(label, fontsize=font_size(8))
-            if part == "a":
-                ticks = [size for size in U_TICKS if size in set(sizes)]
-                ax.set_xticks(ticks, [str(size) for size in ticks])
-                ax.xaxis.set_minor_locator(plt.NullLocator())
-                ax.set_xlabel("$|U|$", fontsize=font_size(8))
-            else:
-                ticks = {
-                    LEVEL_TICKS[level]: fraction for level, fraction in E44_LEVELS.items() if fraction in set(sizes)
-                }
-                # no mark on the levels where a pair has a small class since 2026-11-28 (user's decision)
-                ax.set_xticks(list(ticks.values()), list(ticks))
-                ax.xaxis.set_minor_locator(plt.NullLocator())
-                ax.set_xlabel("fraction of $V$", fontsize=font_size(8))
+    bars = dataset_bars(rows, name, "x", methods, log=geometric)
+    for method in methods:
+        i = order.index(method)
+        line = bars.loc[bars["method"] == method].sort_values("x")
+        shift = 10 ** (DODGE * step * (i - (len(order) - 1) / 2))
+        y = line["value"].to_numpy()
+        ax.errorbar(
+            line["x"] * shift,
+            y,
+            yerr=[y - line["lower"].to_numpy(), line["upper"].to_numpy() - y],
+            color=METHOD_COLORS.get(method, "black"),
+            linewidth=1.4,
+            marker="o",
+            markersize=3.5,
+            elinewidth=0.9,
+            capsize=2.5,
+            capthick=0.9,
+        )
+    ax.set_xscale("log")
+    if name in LOG_AXES:
+        ax.set_yscale("log")
+    if name == "coverage":
+        ax.axhline(NOMINAL_COVERAGE, **NOMINAL_LINE)
+    ax.grid(which="major", color="#e5e5e5", linewidth=0.5)
+    ax.tick_params(labelsize=font_size(7))
+    ax.set_ylabel(label, fontsize=font_size(8))
+    if part == "a":
+        ticks = [size for size in U_TICKS if size in set(sizes)]
+        ax.set_xticks(ticks, [str(size) for size in ticks])
+        ax.xaxis.set_minor_locator(plt.NullLocator())
+        ax.set_xlabel("$|U|$", fontsize=font_size(8))
+    else:
+        ticks = {LEVEL_TICKS[level]: fraction for level, fraction in E44_LEVELS.items() if fraction in set(sizes)}
+        # no mark on the levels where a pair has a small class since 2026-11-28 (user's decision)
+        ax.set_xticks(list(ticks.values()), list(ticks))
+        ax.xaxis.set_minor_locator(plt.NullLocator())
+        ax.set_xlabel("fraction of $V$", fontsize=font_size(8))
+
+
+def _legend(fig, methods: list[str], n_rows: int) -> None:
     handles = [
         Line2D([], [], color=METHOD_COLORS.get(m, "black"), marker="o", markersize=3.5, label=SHORT_LABELS.get(m, m))
         for m in methods
     ]
     fig.legend(handles=handles, loc="lower center", ncol=len(handles), fontsize=font_size(8), frameon=False)
-    # no figure title since 2026-11-28 (user's decision): the file name gives the part and the subset of datasets
+    # no figure title since 2026-11-28 (user's decision): the file name gives the figure and the subset of datasets
     fig.tight_layout(rect=(0, 0.1 / n_rows, 1, 1))
+
+
+def plot_scores(pairs: pd.DataFrame, part: str, without: str | None = None, exclude=()):
+    """One figure of a part of E4.4: AE and $W$ in the first row, amplitude and coverage in the second, against $|U|$
+    (part ``a``) or the fraction of $V$ (part ``b``), one line per method with the means and bars of
+    ``plots/common.py:dataset_bars``; the methods of ``exclude`` are not drawn, nor, with a warning, those without
+    every dataset and size (``complete_methods``); no figure title since 2026-11-28 (user's decision)."""
+    rows, methods = _panel_rows(pairs, part, without, exclude, PANELS, f"E4.4{part}")
+    n_rows, n_cols = len(PANELS), len(PANELS[0])
+    fig, axes = plt.subplots(n_rows, n_cols, figsize=(4.6 * n_cols, 3.4 * n_rows), squeeze=False)
+    for r, panel_row in enumerate(PANELS):
+        for ax, panel in zip(axes[r], panel_row):
+            _draw_panel(ax, rows, methods, panel, part, methods)
+    _legend(fig, methods, n_rows)
+    return fig
+
+
+def plot_times(times: pd.DataFrame, without: str | None = None, exclude=()):
+    """The times of E4.4 in one figure (user's decision of 2026-11-28): on the left the training time against the
+    fraction of $V$ (E4.4b, $|U|=1000$), on the right the average test time per bag against $|U|$ (E4.4a, full $V$),
+    with ``times`` from ``time_pairs``; each panel as those of ``plot_scores``, with its own complete methods."""
+    drawn = []
+    for (name, label, geometric), part in TIME_PANELS:
+        panel = ((name, label, geometric),)
+        rows, methods = _panel_rows(times, part, without, exclude, (panel,), f"E4.4{part} ({name})")
+        drawn.append((rows, methods, panel[0], part))
+    order = [m for m in PLOT_ORDER if any(m in methods for _, methods, _, _ in drawn)]
+    fig, axes = plt.subplots(1, len(drawn), figsize=(4.6 * len(drawn), 3.4), squeeze=False)
+    for ax, (rows, methods, panel, part) in zip(axes[0], drawn):
+        _draw_panel(ax, rows, methods, panel, part, order)
+    _legend(fig, order, 1)
     return fig
 
 
@@ -244,13 +286,14 @@ def generate_plots(args, pairs: pd.DataFrame | None = None, times: pd.DataFrame 
         out = compute(load_results(datasets=args.datasets), split=False)
         pairs, times = out["pairs"], time_pairs(out["cost"])
     for name in args.figures:
-        panels = FIGURE_PANELS[name]
-        rows = times if panels is TIME_PANELS else pairs
-        if rows is None:
+        if name == "times" and times is None:
             print(f"{name} not drawn: no times given")
             continue
         try:
-            fig = plot_scores(rows, FIGURES[name], without=args.without, exclude=args.exclude_methods, panels=panels)
+            if name == "times":
+                fig = plot_times(times, without=args.without, exclude=args.exclude_methods)
+            else:
+                fig = plot_scores(pairs, FIGURES[name], without=args.without, exclude=args.exclude_methods)
         except RuntimeError as error:
             print(f"{name} not drawn: {error}")
             continue
