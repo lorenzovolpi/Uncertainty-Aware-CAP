@@ -219,5 +219,46 @@ class PredistTablesTest(unittest.TestCase):
         self.assertIn("Estimated-space", latex)
 
 
+class PredistRedrawTest(unittest.TestCase):
+    """``python -m uncawe.plots.predist`` redraws test bags from the stored results (user's decision of 2026-11-28)."""
+
+    def _store(self, root):
+        from uncawe.experiments.predist_config import RESULT_SCHEMA_VERSION
+        from uncawe.experiments.predist_io import atomic_save_parquet, result_path
+
+        df = _synthetic_results({(("d0", "LR"), d): [0.2, 0.9] for d in ("l1", "hellinger", "jensen-shannon")})
+        df["schema_version"] = RESULT_SCHEMA_VERSION
+        df["dist_max"] = 0.3
+        df["selected_val_true_prevs"] = df["selected_val_prevs"]
+        with mock.patch("uncawe.env.root_dir", root):
+            atomic_save_parquet(df, result_path("classic", "d0", "LR", "vanilla_accuracy"))
+
+    def test_paper_samples(self):
+        from uncawe.plots import predist as predist_plots
+
+        self.assertEqual(predist_plots.PAPER_SAMPLES, ("academic-success/LR/0", "page_block/LR/1", "page_block/LR/4"))
+        self.assertEqual(predist_plots.parse_sample("page_block/LR/4"), ("page_block", "LR", 4))
+        with self.assertRaises(ValueError):
+            predist_plots.parse_sample("page_block/LR")
+
+    def test_redraw_writes_pdf_and_png_with_the_experiment_names(self):
+        import os
+        import tempfile
+
+        from uncawe.plots import predist as predist_plots
+
+        with tempfile.TemporaryDirectory() as root, mock.patch("uncawe.env.root_dir", root):
+            self._store(root)
+            stems = predist_plots.redraw(["d0/LR/1"])
+            self.assertEqual(stems, [os.path.join(root, "plots", "predist", "d0", "vanilla_accuracy_LR_PrediQuant_01")])
+            for fmt in ("pdf", "png"):
+                self.assertTrue(os.path.exists(f"{stems[0]}.{fmt}"))
+            self.assertFalse(os.path.exists(f"{stems[0]}.svg"))
+            with self.assertRaises(ValueError):
+                predist_plots.redraw(["d0/LR/7"])
+            with self.assertRaises(FileNotFoundError):
+                predist_plots.redraw(["d1/LR/0"])
+
+
 if __name__ == "__main__":
     unittest.main()

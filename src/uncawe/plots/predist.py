@@ -1,5 +1,16 @@
+"""Ternary plots of the distance diagnostic ``predist`` (E6.1 of ``docs/ext6_sqs_s_design.md``): for one test bag, one
+panel per distance with the true and estimated prevalences of the selected validation bags and of the test bag.
+
+``experiments/predist.py`` draws every test bag while it runs (png and svg). ``python -m uncawe.plots.predist``
+(``make run-plot-predist``) redraws chosen test bags from the stored results (``--samples dataset/classifier/sample_id``,
+default ``PAPER_SAMPLES``, the three of the paper; user's decision of 2026-11-28) as pdf and png, under
+``<OUT_DIR>/uncawe/plots/predist/<dataset>/``, with the names the experiment gives them. Every score is against the
+realised table of the test bag.
+"""
+
 import os
 import tempfile
+from argparse import ArgumentParser
 from typing import Any
 
 os.environ.setdefault("MPLCONFIGDIR", os.path.join(tempfile.gettempdir(), "matplotlib"))
@@ -12,7 +23,15 @@ from matplotlib.patches import Polygon
 
 import uncawe.env as env
 from uncawe.experiments.predist import _interval_metrics
-from uncawe.experiments.predist_config import EXPERIMENT, METHOD_NAME
+from uncawe.experiments.predist_config import DEFAULT_QUANTIFIER, EXPERIMENT, METHOD_NAME, QUANTIFIERS
+from uncawe.experiments.predist_io import load_existing, result_path
+
+# the test bags of the paper (user's decision of 2026-11-28), all with LR on vanilla accuracy: the centre, where the
+# quantifier is accurate and the three distances select the same bags; a vertex, where the quantifier is accurate but
+# the neighbourhood of gamma=0.1 lies on one side of the target; a random point where the quantifier misses the target
+PAPER_SAMPLES = ("academic-success/LR/0", "page_block/LR/1", "page_block/LR/4")
+EXPERIMENT_FORMATS = ("png", "svg")
+FIGURE_FORMATS = ("pdf", "png")
 
 
 def _safe_name(name: str) -> str:
@@ -161,11 +180,14 @@ def plot_grouped_sample(
     acc_name: str,
     sample_id: int,
     method_name: str = METHOD_NAME,
-) -> None:
+    formats: tuple[str, ...] = EXPERIMENT_FORMATS,
+) -> str | None:
+    """Draw the panels of one test bag and save them in ``formats``; returns the path without extension, or ``None``
+    when ``df`` has no row of ``sample_id``."""
     plot_df = _ensure_plot_metrics(df)
     rows = plot_df.loc[plot_df["sample_id"] == sample_id, :].copy()
     if rows.empty:
-        return
+        return None
     rows["distance"] = pd.Categorical(rows["distance"], categories=list(PrediQuant.DISTANCES), ordered=True)
     rows = rows.sort_values("distance")
     fig, axes = plt.subplots(1, len(rows), figsize=(5.1 * len(rows), 4.8), squeeze=False)
@@ -190,10 +212,60 @@ def plot_grouped_sample(
     fig.tight_layout()
     fig.subplots_adjust(bottom=0.20, top=0.86)
     stem = _plot_stem(dataset, classifier, acc_name, sample_id, method_name)
-    fig.savefig(f"{stem}.png", dpi=180)
-    fig.savefig(f"{stem}.svg")
+    for fmt in formats:
+        fig.savefig(f"{stem}.{fmt}", **({"dpi": 180} if fmt == "png" else {}))
     plt.close(fig)
+    return stem
 
 
 # Compatibility with the former private helper name.
 _plot_grouped_sample = plot_grouped_sample
+
+
+def parse_sample(spec: str) -> tuple[str, str, int]:
+    """``dataset/classifier/sample_id`` -> (dataset, classifier, sample_id)."""
+    parts = spec.split("/")
+    if len(parts) != 3 or not parts[2].isdigit():
+        raise ValueError(f"expected dataset/classifier/sample_id, got {spec!r}")
+    return parts[0], parts[1], int(parts[2])
+
+
+def redraw(
+    samples=PAPER_SAMPLES,
+    domain: str = "classic",
+    acc_name: str = "vanilla_accuracy",
+    method_name: str = METHOD_NAME,
+    formats: tuple[str, ...] = FIGURE_FORMATS,
+) -> list[str]:
+    """Redraw the test bags ``samples`` from the stored results; returns the paths without extension. A missing result
+    file or test bag raises."""
+    stems = []
+    for spec in samples:
+        dataset, classifier, sample_id = parse_sample(spec)
+        path = result_path(domain, dataset, classifier, acc_name, method_name)
+        df = load_existing(path)
+        if df.empty:
+            raise FileNotFoundError(f"No stored predist results of the current schema in {path}")
+        stem = plot_grouped_sample(df, dataset, classifier, acc_name, sample_id, method_name, formats)
+        if stem is None:
+            raise ValueError(f"No test bag {sample_id} in {path}")
+        stems.append(stem)
+    return stems
+
+
+def main(argv=None):
+    parser = ArgumentParser(description="Redraw test bags of the predist diagnostic (E6.1) from the stored results.")
+    parser.add_argument(
+        "--samples", nargs="+", default=list(PAPER_SAMPLES), help="Test bags as dataset/classifier/sample_id"
+    )
+    parser.add_argument("--domain", default="classic")
+    parser.add_argument("--acc-name", default="vanilla_accuracy")
+    parser.add_argument("--quantifier", choices=list(QUANTIFIERS), default=DEFAULT_QUANTIFIER)
+    args = parser.parse_args(argv)
+    method_name = QUANTIFIERS[args.quantifier][0]
+    for stem in redraw(args.samples, args.domain, args.acc_name, method_name):
+        print(f"predist: {stem}.{{{','.join(FIGURE_FORMATS)}}}")
+
+
+if __name__ == "__main__":
+    main()

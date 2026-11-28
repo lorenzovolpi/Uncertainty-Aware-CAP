@@ -160,6 +160,26 @@ class TestManifest(unittest.TestCase):
         )
         self.assertEqual([f"target_size_{name}" for name in target_size_scores.parse_args([]).figures], names)
 
+    def test_predist_figures_are_the_paper_samples(self):
+        # user's decision of 2026-11-28: three test bags of E6.1, redrawn by make run-plot-predist
+        from uncawe.plots import predist as predist_plots
+
+        self.assertEqual(_make_experiments()["plot-predist"], paper.PREDIST.module)
+        _, artefacts = paper.ITEMS["plot-predist"]
+        expected = []
+        for spec in predist_plots.PAPER_SAMPLES:
+            dataset, classifier, sample_id = predist_plots.parse_sample(spec)
+            expected.append(f"plots/predist/{dataset}/vanilla_accuracy_{classifier}_PrediQuant_{sample_id:02d}")
+        self.assertEqual([a.source for a in artefacts], expected)
+        self.assertEqual(
+            [a.paper_name() for a in artefacts],
+            [
+                "predist_centre_academic-success_LR_00",
+                "predist_vertex_page_block_LR_01",
+                "predist_random_page_block_LR_04",
+            ],
+        )
+
     def test_target_size_figures_draw_the_methods_of_the_violins(self):
         from uncawe.experiments.target_size import E44_METHODS
 

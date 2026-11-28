@@ -141,6 +141,9 @@ EXP_plot-kdey-tcal   := python -m uncawe.plots.kdey_tcal
 EXP_plot-ctt         := python -m uncawe.plots.ctt
 EXP_plot-ac-lsb      := python -m uncawe.plots.ac_lsb
 EXP_plot-shift-profile := python -m uncawe.plots.shift_profile --domain classic
+# E6.1: redraw test bags of predist from the stored results (--samples dataset/classifier/sample_id; default the three
+# of the paper), pdf and png under <OUT_DIR>/uncawe/plots/predist/<dataset>/
+EXP_plot-predist     := python -m uncawe.plots.predist
 # every table and figure of the extended paper, regenerated and collected in <OUT_DIR>/uncawe/paper/ (docs/paper.md);
 # then make pull PULL_DIRS=paper
 EXP_paper            := python -m uncawe.paper --generate --collect
@@ -160,6 +163,7 @@ EXP_paper-plot-shift-profile := python -m uncawe.paper --generate --collect --on
 EXP_paper-plot-binform-side-prior := python -m uncawe.paper --generate --collect --only plot-binform-side-prior
 EXP_paper-plot-pq-rho := python -m uncawe.paper --generate --collect --only plot-pq-rho
 EXP_paper-plot-target-size-scores := python -m uncawe.paper --generate --collect --only plot-target-size-scores
+EXP_paper-plot-predist := python -m uncawe.paper --generate --collect --only plot-predist
 EXP_test             := python -m unittest discover -s tests
 # toy of Ext. 3/5: where tau acts in BayCAP-KDEy-h-inst and the selection of E5.3 (--reps, --jobs in ARGS)
 EXP_toy-tau-placement := python scripts/toys/ext5_tau_placement.py

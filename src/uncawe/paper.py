@@ -128,6 +128,8 @@ TARGET_SIZE_SCORES = Command(
     "python -m uncawe.plots.target_size_scores",
     ("--exclude-methods", "SQS-B", *SQS_KDEY, *E55_UNTEMPERED, *E44_TCAL_LEFT_OUT, *E55_DROPPED_REFERENCES),
 )
+# E6.1, three test bags of the distance diagnostic (user's decision of 2026-11-28; plots/predist.py:PAPER_SAMPLES)
+PREDIST = Command("plot-predist", "python -m uncawe.plots.predist")
 # the tables whose CSV a figure reads, run before it (by --generate, also with --only): the per-pair CSV of E6.2 and
 # that of the E5.5 violins
 PQ_RHO_TABLES = Command("tables-pq-rho", "python -m uncawe.tables.pq_rho", ("--tables",))
@@ -146,6 +148,7 @@ COMMANDS = (
     BINFORM_SIDE_PRIOR,
     PQ_RHO,
     TARGET_SIZE_SCORES,
+    PREDIST,
 )
 
 ACC_NAMES = tuple(get_acc_names())
@@ -211,6 +214,21 @@ ARTEFACTS = (
     # the training and average test times of E4.4 since 2026-11-28 (user's decision), drawn by the same command: one
     # figure (training time across |V|, average test time across |U|), in place of u-times and v-times
     Artefact("figures", "plots/target_size/times/target_size_times", TARGET_SIZE_SCORES),
+    # E6.1: three test bags, one panel per distance (user's decision of 2026-11-28), with LR on vanilla accuracy: the
+    # centre (academic-success), a vertex (page_block) and a random point where the quantifier misses (page_block)
+    *(
+        Artefact(
+            "figures",
+            f"plots/predist/{dataset}/vanilla_accuracy_LR_PrediQuant_{sample:02d}",
+            PREDIST,
+            name=f"predist_{region}_{dataset}_LR_{sample:02d}",
+        )
+        for region, dataset, sample in (
+            ("centre", "academic-success", 0),
+            ("vertex", "page_block", 1),
+            ("random", "page_block", 4),
+        )
+    ),
 )
 
 
