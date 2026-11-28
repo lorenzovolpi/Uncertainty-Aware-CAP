@@ -86,10 +86,12 @@ class TestManifest(unittest.TestCase):
                 # the KDEy versions are in E5.5 and E4.4 again since 2026-11-28, but not in the paper's figures
                 # and, in the violins, the untempered BayCAP methods (user's decision of 2026-11-28)
                 # and SQS-S and SQS-H since 2026-11-28, when AC was added (user's decision)
-                violins = command is paper.BINFORM_SIDE_PRIOR
-                untempered = paper.E55_UNTEMPERED if violins else ()
-                dropped = paper.E55_DROPPED_REFERENCES if violins else ()
-                self.assertEqual(list(excluded), ["SQS-B", *kdey, *untempered, *dropped])
+                # and the E4.4 figures draw the methods of the violins since 2026-11-28 (user's decision)
+                pop_sample = () if command is paper.BINFORM_SIDE_PRIOR else paper.E44_TCAL_LEFT_OUT
+                self.assertEqual(
+                    list(excluded),
+                    ["SQS-B", *kdey, *paper.E55_UNTEMPERED, *pop_sample, *paper.E55_DROPPED_REFERENCES],
+                )
         self.assertTrue(set(pacc) <= set(main_tables.MAIN_METHODS))
         self.assertFalse(set(kdey) & set(main_tables.MAIN_METHODS))
         self.assertIn("SQS-Hbs", shift_profile.DEFAULT_METHODS)
@@ -108,6 +110,13 @@ class TestManifest(unittest.TestCase):
                 self.assertLess(order.index(prerequisite), order.index(command))
         self.assertEqual(paper.with_prerequisites([paper.PQ_RHO]), [paper.PQ_RHO_TABLES, paper.PQ_RHO])
         self.assertEqual(len(order), len(set(order)))
+
+    def test_target_size_figures_draw_the_methods_of_the_violins(self):
+        from uncawe.experiments.target_size import E44_METHODS
+
+        excluded = set(paper.TARGET_SIZE_SCORES.args[paper.TARGET_SIZE_SCORES.args.index("--exclude-methods") + 1 :])
+        drawn = [method for method in E44_METHODS if method not in excluded]
+        self.assertEqual(drawn, ["BayesCAP-Hf-real-tcal", "BayCAP-KDEy-h-inst-cb-tcal-keep", "AC-LSB", "SQS-Hbs"])
 
     def test_sqs_b_is_left_out_of_the_figures(self):
         for command in (paper.SHIFT_PROFILE, paper.BINFORM_SIDE_PRIOR, paper.TARGET_SIZE_SCORES):

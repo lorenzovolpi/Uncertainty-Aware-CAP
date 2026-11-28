@@ -22,11 +22,14 @@ means over the pairs with bars of $\pm1$ standard error over the pairs. The meth
 size by ``DODGE`` times the spacing (in decades) between consecutive sizes, so that their bars do not overlap.
 
 - ``u-scores`` (E4.4a): against $|U|$ (logarithmic), full $V$.
-- ``v-scores`` (E4.4b): against the fraction of $V$ (logarithmic), $|U|=1000$; a level where a pair has a class with
-  fewer than ``MIN_CLASS_COUNT`` validation instances has a grey tick label with $^*$.
+- ``v-scores`` (E4.4b): against the fraction of $V$ (logarithmic), $|U|=1000$, the ticks $1$, $70\%$
+  ($1/\sqrt2$), $1/2$, $35\%$ ($1/(2\sqrt2)$) and $1/4$ (``LEVEL_TICKS``); until 2026-11-28 a level where a pair has a
+  class with fewer than ``MIN_CLASS_COUNT`` validation instances had a grey tick label with $^*$, no longer marked
+  (user's decision; the tables still flag it).
 
 ``--without poker_hand`` draws the means over the datasets without ``poker_hand`` (the check of the Analysis of E4.4b).
-``--exclude-methods`` leaves methods out of the figures (the paper leaves out SQS-B).
+``--exclude-methods`` leaves methods out of the figures (the paper draws AC, SQS-Hbs, BayCAP-Hf and BayCAP-KDEy with
+$\tau$ selected inside the fit, as the E5.5 violins; ``uncawe/paper.py``).
 
 Output: ``<OUT_DIR>/uncawe/plots/target_size/<figure>/`` (``u_scores``, ``v_scores``).
 """
@@ -75,11 +78,12 @@ METHOD_COLORS = {
     "PQ-KDEy": "#c5b0d5",
     "SQS-B": "#8c564b",
 }
+# since 2026-11-28 (user's decision) the two irrational fractions as rounded percentages, 70% and 35%
 LEVEL_TICKS = {
     "full": "1",
-    "1/sqrt2": "$1/\\sqrt{2}$",
+    "1/sqrt2": "70%",
     "1/2": "$1/2$",
-    "1/(2sqrt2)": "$1/(2\\sqrt{2})$",
+    "1/(2sqrt2)": "35%",
     "1/4": "$1/4$",
 }
 # rows of panels: (score, label, geometric mean with bars from the logarithms); every vertical axis is linear
@@ -122,7 +126,6 @@ def plot_scores(pairs: pd.DataFrame, part: str, without: str | None = None, excl
     methods = [m for m in E44_METHODS if m in set(rows["method"]) and m not in exclude]
     sizes = np.sort(rows["x"].unique())
     step = float(np.median(np.diff(np.log10(sizes))))
-    flagged = set(rows.loc[rows["below_threshold"], "x"])
     n_rows, n_cols = len(PANELS), len(PANELS[0])
     fig, axes = plt.subplots(n_rows, n_cols, figsize=(4.6 * n_cols, 3.4 * n_rows), squeeze=False)
     n_datasets = 0
@@ -161,12 +164,9 @@ def plot_scores(pairs: pd.DataFrame, part: str, without: str | None = None, excl
                 ticks = {
                     LEVEL_TICKS[level]: fraction for level, fraction in E44_LEVELS.items() if fraction in set(sizes)
                 }
-                labels = [text + ("$^*$" if fraction in flagged else "") for text, fraction in ticks.items()]
-                ax.set_xticks(list(ticks.values()), labels)
+                # no mark on the levels where a pair has a small class since 2026-11-28 (user's decision)
+                ax.set_xticks(list(ticks.values()), list(ticks))
                 ax.xaxis.set_minor_locator(plt.NullLocator())
-                for tick, fraction in zip(ax.get_xticklabels(), ticks.values()):
-                    if fraction in flagged:
-                        tick.set_color("grey")
                 ax.set_xlabel("fraction of $V$", fontsize=font_size(8))
     handles = [
         Line2D([], [], color=METHOD_COLORS.get(m, "black"), marker="o", markersize=3.5, label=SHORT_LABELS.get(m, m))

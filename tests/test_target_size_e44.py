@@ -536,7 +536,15 @@ class TestScores(unittest.TestCase):
             self.assertTrue(np.allclose(np.sqrt(xs[0] * xs[-1]), sizes))
             self.assertTrue(np.allclose(xs[1], sizes))
             self.assertTrue((xs[0] < xs[1]).all() and (xs[1] < xs[2]).all())
+            if part == "b":
+                # percentages for the irrational fractions, no mark on the flagged level (poker_hand at 1/4)
+                labels = [tick.get_text() for tick in axes[0].get_xticklabels()]
+                self.assertTrue(set(labels) <= set(plots.LEVEL_TICKS.values()))
+                self.assertFalse(any("*" in label for label in labels))
+                self.assertNotIn("grey", {tick.get_color() for tick in axes[0].get_xticklabels()})
             plt.close(fig)
+        self.assertEqual(plots.LEVEL_TICKS["1/sqrt2"], "70%")
+        self.assertEqual(plots.LEVEL_TICKS["1/(2sqrt2)"], "35%")
         with self.assertRaises(RuntimeError):
             plots.plot_scores(self.out["pairs"].iloc[:0], "a")
 

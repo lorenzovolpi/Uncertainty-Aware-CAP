@@ -115,8 +115,13 @@ BINFORM_SIDE_PRIOR = Command(
     ),
 )
 PQ_RHO = Command("plot-pq-rho", "python -m uncawe.plots.pq_rho", ("--metrics", "vanilla_accuracy"))
+# since 2026-11-28 (user's decision) the E4.4 figures draw the methods of the E5.5 violins: AC, SQS-Hbs and BayCAP-Hf
+# and BayCAP-KDEy with tau selected inside the fit; BayCAP-pop and BayCAP-sample (WP-34) are left out with them
+E44_TCAL_LEFT_OUT = ("BayesCAP-tcal", "BayesCAP-real-tcal")
 TARGET_SIZE_SCORES = Command(
-    "plot-target-size-scores", "python -m uncawe.plots.target_size_scores", ("--exclude-methods", "SQS-B", *SQS_KDEY)
+    "plot-target-size-scores",
+    "python -m uncawe.plots.target_size_scores",
+    ("--exclude-methods", "SQS-B", *SQS_KDEY, *E55_UNTEMPERED, *E44_TCAL_LEFT_OUT, *E55_DROPPED_REFERENCES),
 )
 # the tables whose CSV a figure reads, run before it (by --generate, also with --only): the per-pair CSV of E6.2 and
 # that of the E5.5 violins
