@@ -66,10 +66,12 @@ class SqsKdeyMethodsTest(unittest.TestCase):
             self.assertIsInstance(self.methods[name].q, PACC)
 
     def test_e44(self):
-        # not among the methods of E4.4 since 2026-11-27 (user's decision), but still built by make_method
-        for name in KDEY:
-            self.assertNotIn(name, ts.E44_METHODS)
-            self.assertIn(name, ts.SQS_METHODS)
+        # among the methods of E4.4 (dropped on 2026-11-27, back since 2026-11-28, user's decisions), each after its
+        # PACC version, and left out of the figures by default
+        for kdey, pacc in em.SQS_KDEY_VARIANTS.items():
+            self.assertEqual(ts.E44_METHODS.index(kdey), ts.E44_METHODS.index(pacc) + 1)
+            self.assertIn(kdey, ts.SQS_METHODS)
+        self.assertEqual(set(ts_plots.DEFAULT_EXCLUDE), set(KDEY))
         for kdey, pacc in em.SQS_KDEY_VARIANTS.items():
             with self.subTest(method=kdey):
                 new, old = ts.make_method(kdey, size=300), ts.make_method(pacc, size=300)
@@ -167,11 +169,11 @@ class SqsKdeyStudiesTest(unittest.TestCase):
         from uncawe.experiments import binform
         from uncawe.plots import binform_side_prior as bsp
 
-        # dropped from E5.5 on 2026-11-27 (user's decision): the references are the PACC versions only
-        for name in KDEY:
-            with self.subTest(method=name):
-                self.assertNotIn(name, binform.E55_REFERENCES)
-                self.assertNotIn(name, binform.E55_METHODS)
-                self.assertNotIn(name, bsp.METHOD_ORDER)
-        self.assertEqual(binform.E55_REFERENCES, tuple(PACC_METHODS))
-        self.assertEqual(bsp.DEFAULT_EXCLUDE, ())
+        # references of E5.5 with the PACC versions (dropped on 2026-11-27, back since 2026-11-28, user's decisions),
+        # left out of the violins by default
+        self.assertEqual(binform.E55_REFERENCES, (*PACC_METHODS, *KDEY))
+        for kdey, pacc in em.SQS_KDEY_VARIANTS.items():
+            with self.subTest(method=kdey):
+                self.assertEqual(binform.E55_METHODS[kdey], (kdey, None))
+                self.assertEqual(bsp.METHOD_ORDER.index(kdey), bsp.METHOD_ORDER.index(pacc) + 1)
+        self.assertEqual(set(bsp.DEFAULT_EXCLUDE), set(KDEY))

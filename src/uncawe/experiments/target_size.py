@@ -13,8 +13,8 @@ input and a fixed $\hat C$), both with the realised pushforward, built as in ``m
 with $\tau$ selected inside the fit (``E44_TCAL_METHODS``: those of ``experiments/methods.py:TCAL_VARIANTS`` whose
 base is in E4.4; ``methods/tcal.py``, on
 calibration bags of $|U|$ instances from half of the $V$ of the task, $\tau=1$ where it cannot be split), and ``SQS-H``,
-``SQS-Hbs``, ``PQ`` (SQS-S) and ``SQS-B`` (their versions with KDEy as quantifier of card WP-36, ``SQS-H-KDEy``,
-``SQS-Hbs-KDEy``, ``PQ-KDEy``, were among them on 2026-11-26 only, never run), built as in ``main`` except that the SQS methods draw bags of ``sample_size``
+``SQS-Hbs``, ``PQ`` (SQS-S), their versions with KDEy as quantifier (card WP-36: ``SQS-H-KDEy``, ``SQS-Hbs-KDEy``,
+``PQ-KDEy``; dropped on 2026-11-27, back since 2026-11-28) and ``SQS-B``, built as in ``main`` except that the SQS methods draw bags of ``sample_size``
 $=|U|$ instances from $V$ (``make_method``). The BayCAP-KDEy methods are ``BayCAP-KDEy-h-inst`` and
 ``BayCAP-KDEy-h-inst-cb`` (the per-instance pushforward with the input classifier $h$, E3.4 and E3.5) since card WP-33
 (user's decision of 2026-11-24), in place of ``BayCAP-KDEy-mlp-real``, whose results are invalidated; its stored cells
@@ -62,7 +62,7 @@ that exists is skipped. ``--counts`` writes ``<OUT_DIR>/uncawe/tables/target_siz
 ``v_counts_e44b.csv``, on the levels of E4.4b).
 
 As in ``main``, the methods that sample with NumPyro (``BAYES_POOL_METHODS``) run in one pool with ``BAYES_N_JOBS``
-workers and ``BAYES_ENV``, the others (``SQS-H``, ``SQS-Hbs``, ``PQ``) in a pool with ``N_JOBS`` of ``cap.env`` and
+workers and ``BAYES_ENV``, the others (``SQS-H``, ``SQS-Hbs``, ``PQ`` and their KDEy versions) in a pool with ``N_JOBS`` of ``cap.env`` and
 ``THREAD_LIMITS``; the caches of JAX are cleared after each task.
 """
 
@@ -133,10 +133,22 @@ E44_TCAL_METHODS = ("BayesCAP-Hf-real-tcal", "BayCAP-KDEy-h-inst-cb-tcal-keep")
 # -tcal-resel, buildable by make_method but not among E44_METHODS since 2026-11-27 (user's decision: not used in the
 # paper); its stored cells of E4.4a (stopped on 2026-11-26) stay on disk but are not read
 E44_DROPPED_TCAL_METHODS = ("BayCAP-KDEy-h-inst-cb-tcal-resel",)
-# WP-36: the SQS methods with KDEy as quantifier, buildable by make_method but not among E44_METHODS: added on
-# 2026-11-26 and dropped on 2026-11-27 before any of their cells was run (user's decision of 2026-11-27)
+# WP-36: the SQS methods with KDEy as quantifier, each after its PACC version: added on 2026-11-26, dropped on
+# 2026-11-27 before any of their cells was run, back since 2026-11-28 (user's decision; cap-ml 1dcd121 makes
+# SQS-Hbs-KDEy and PQ-KDEy much faster with the same results)
 E44_SQS_KDEY_METHODS = ("SQS-H-KDEy", "SQS-Hbs-KDEy", "PQ-KDEy")
-E44_METHODS = ("BayesCAP-Hf-real", *E44_KDEY_METHODS, *E44_TCAL_METHODS, "SQS-H", "SQS-Hbs", "PQ", "SQS-B")
+E44_METHODS = (
+    "BayesCAP-Hf-real",
+    *E44_KDEY_METHODS,
+    *E44_TCAL_METHODS,
+    "SQS-H",
+    "SQS-H-KDEy",
+    "SQS-Hbs",
+    "SQS-Hbs-KDEy",
+    "PQ",
+    "PQ-KDEy",
+    "SQS-B",
+)
 # every method the study can run: those of E4.2 and of E4.4, and -tcal-resel (dropped from E4.4)
 STUDY_METHODS = tuple(dict.fromkeys((*METHODS, *E44_METHODS, *E44_DROPPED_TCAL_METHODS)))
 E44_CLASSIFIERS = ("LR",)

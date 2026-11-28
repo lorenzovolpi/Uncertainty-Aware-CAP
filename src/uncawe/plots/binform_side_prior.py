@@ -66,16 +66,20 @@ PANELS = {"ae": "AE", "winkler": "Winkler score"}
 # the per-instance BayCAP-KDEy methods in place of BayCAP-KDEy-mlp-real since card WP-33
 # the references with PACC, the SQS methods of main (on 2026-11-26, card WP-36, the KDEy references came first and
 # the PACC ones were left out by default; user's decision of 2026-11-27)
+# since 2026-11-28 also the KDEy references again (E55_REFERENCES), each after its PACC version, left out by default
 METHOD_ORDER = (
     "PQ",
+    "PQ-KDEy",
     "SQS-H",
+    "SQS-H-KDEy",
     "SQS-Hbs",
+    "SQS-Hbs-KDEy",
     SQS_B,
     "BayesCAP-Hf-real",
     "BayCAP-KDEy-h-inst",
     "BayCAP-KDEy-h-inst-cb",
 )
-DEFAULT_EXCLUDE = ()
+DEFAULT_EXCLUDE = ("PQ-KDEy", "SQS-H-KDEy", "SQS-Hbs-KDEy")
 SIDE_ROLES = ("wrong", "uniform", "right")
 ROLE_TICKS = {"wrong": "wrong", "uniform": "uniform", "right": "right", NO_PRIOR: "no prior"}
 GROUP_GAP = 0.9

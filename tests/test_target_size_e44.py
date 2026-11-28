@@ -198,7 +198,9 @@ class TestMethods(unittest.TestCase):
                 "SQS-B",
             },
         )
-        self.assertEqual({t.method_name for t in regular}, {"SQS-H", "SQS-Hbs", "PQ"})
+        self.assertEqual(
+            {t.method_name for t in regular}, {"SQS-H", "SQS-Hbs", "PQ", "SQS-H-KDEy", "SQS-Hbs-KDEy", "PQ-KDEy"}
+        )
 
     def test_kdey_methods_of_e44_since_wp33(self):
         # the per-instance methods in place of BayCAP-KDEy-mlp-real, which stays a method of E4.2 only
@@ -211,9 +213,13 @@ class TestMethods(unittest.TestCase):
                 "BayCAP-KDEy-h-inst-cb",
                 "BayesCAP-Hf-real-tcal",
                 "BayCAP-KDEy-h-inst-cb-tcal-keep",
+                # the KDEy versions of card WP-36, each after its PACC version, back since 2026-11-28
                 "SQS-H",
+                "SQS-H-KDEy",
                 "SQS-Hbs",
+                "SQS-Hbs-KDEy",
                 "PQ",
+                "PQ-KDEy",
                 "SQS-B",
             ),
         )
@@ -553,8 +559,9 @@ class TestScores(unittest.TestCase):
         )
         plt.close(fig)
         self.assertEqual(plots.parse_args(["--exclude-methods", "SQS-B"]).exclude_methods, ["SQS-B"])
-        # nothing is left out by default (since 2026-11-27; on 2026-11-26 the SQS methods with PACC were)
-        self.assertEqual(plots.parse_args([]).exclude_methods, [])
+        # the KDEy versions are left out by default since 2026-11-28 (on 2026-11-26 the SQS methods with PACC were, on
+        # 2026-11-27 nothing)
+        self.assertEqual(plots.parse_args([]).exclude_methods, ["SQS-H-KDEy", "SQS-Hbs-KDEy", "PQ-KDEy"])
 
 
 class TestE42TablesKeepTheirGrid(unittest.TestCase):

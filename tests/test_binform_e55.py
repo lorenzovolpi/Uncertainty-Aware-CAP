@@ -87,7 +87,7 @@ class DistributionsTest(unittest.TestCase):
 
 # the methods with a prior on pi^Q (four since card WP-33: BayCAP-Hf, the two per-instance BayCAP-KDEy, SQS-B)
 N_PRIOR_BASES = len(binform.E55_PRIOR_BASES)
-# the methods without a prior: the PACC references (those with KDEy of WP-36 on 2026-11-26 only)
+# the methods without a prior: the PACC references and, since 2026-11-28 again, their KDEy versions (WP-36)
 N_REFS = len(binform.E55_REFERENCES)
 
 
@@ -109,8 +109,8 @@ class MethodsTest(unittest.TestCase):
             for b in ("BayesCAP-Hf-real-tcal", "BayCAP-KDEy-h-inst-cb-tcal-keep", "BayCAP-KDEy-h-inst-cb-tcal-resel")
             for p in ("uniform", "centre", "edge")
         ]
-        # the references, with PACC (with KDEy too on 2026-11-26, card WP-36)
-        references = ["SQS-H", "SQS-Hbs", "PQ"]
+        # the references, with PACC and, since 2026-11-28 again (dropped on 2026-11-27), with KDEy (card WP-36)
+        references = ["SQS-H", "SQS-Hbs", "PQ", "SQS-H-KDEy", "SQS-Hbs-KDEy", "PQ-KDEy"]
         self.assertEqual(list(binform.E55_METHODS), [*expected, *tcal, *references])
         self.assertTrue(all(binform.E55_METHODS[name][1] is None for name in references))
 

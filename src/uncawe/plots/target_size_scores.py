@@ -48,9 +48,10 @@ from uncawe.plots.common import dataset_bars, font_size
 from uncawe.tables.target_size_scores import CHECK_DATASET, SHORT_LABELS, compute, load_results, part_rows
 
 FIGURES = {"u-scores": "a", "v-scores": "b"}
-# no method left out by default (user's decision of 2026-11-27, after card WP-36; on 2026-11-26 the SQS methods with PACC were, in favour of their KDEy
-# versions of card WP-36, which E4.4 no longer runs)
-DEFAULT_EXCLUDE = ()
+# on 2026-11-26 the SQS methods with PACC were left out by default, in favour of their KDEy versions (card WP-36); on
+# 2026-11-27 no method (user's decision); since 2026-11-28 the KDEy versions are among E44_METHODS again but not drawn by default: the PACC versions are the
+# SQS methods of main (user's decision of 2026-11-27)
+DEFAULT_EXCLUDE = ("SQS-H-KDEy", "SQS-Hbs-KDEy", "PQ-KDEy")
 METHOD_COLORS = {
     "BayesCAP-Hf-real": "#1f77b4",
     "BayCAP-KDEy-h-inst": "#d62728",
@@ -216,8 +217,8 @@ def parse_args(argv: list[str] | None = None):
         choices=(CHECK_DATASET,),
         help=f"Means over the pairs without {CHECK_DATASET} (the check of E4.4b)",
     )
-    # the paper leaves SQS-B out (uncawe/paper.py, user's decision of 2026-11-25); DEFAULT_EXCLUDE is empty again since
-    # 2026-11-27 (on 2026-11-26 it left out the SQS methods with PACC)
+    # the paper leaves out SQS-B (user's decision of 2026-11-25) and the KDEy versions (uncawe/paper.py); DEFAULT_EXCLUDE
+    # leaves out the KDEy versions since 2026-11-28 (on 2026-11-26 the PACC versions, on 2026-11-27 nothing)
     parser.add_argument(
         "--exclude-methods", nargs="*", choices=E44_METHODS, default=list(DEFAULT_EXCLUDE), help="Methods not drawn"
     )

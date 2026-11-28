@@ -172,9 +172,11 @@ E55_PRIORS = E54_PRIORS
 # which stays a base of E5.1 and E5.4 (E51_BASE_METHODS)
 E55_KDEY_BASES = ("BayCAP-KDEy-h-inst", "BayCAP-KDEy-h-inst-cb")
 E55_PRIOR_BASES = ("BayesCAP-Hf-real", *E55_KDEY_BASES, SQS_B)
-# the SQS methods with PACC, the defaults of main; on 2026-11-26 (card WP-36) also their KDEy versions, dropped on
-# 2026-11-27 (user's decision of 2026-11-27) when the run had stored part of them (centre), which are not read
-E55_REFERENCES = ("SQS-H", "SQS-Hbs", "PQ")
+# the SQS methods with PACC, the defaults of main, and their KDEy versions (card WP-36): added on 2026-11-26, dropped
+# on 2026-11-27 when the run had stored part of them (centre), back since 2026-11-28 (user's decision; cap-ml 1dcd121
+# makes SQS-Hbs-KDEy and PQ-KDEy much faster with the same results)
+E55_SQS_KDEY_REFERENCES = ("SQS-H-KDEy", "SQS-Hbs-KDEy", "PQ-KDEy")
+E55_REFERENCES = ("SQS-H", "SQS-Hbs", "PQ", *E55_SQS_KDEY_REFERENCES)
 # WP-34 (user's decision of 2026-11-25): the two methods with tau selected inside the fit, with each prior on pi^Q and
 # tau selected under that prior (the calibration bags stay UPP); apart from E55_PRIOR_BASES, so that the tables and
 # plots of E5.5 are unchanged; not BayesCAP-tcal and BayesCAP-real-tcal, whose bases are not in E5.5

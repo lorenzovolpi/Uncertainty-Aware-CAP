@@ -89,6 +89,9 @@ SHIFT_PROFILE = Command(
 # the SQS methods of the paper are those with PACC as quantifier, the defaults of tables/main.py:MAIN_METHODS and of
 # the plots (user's decision of 2026-11-27; on 2026-11-26 their KDEy versions of card WP-36, with the PACC versions left out of the
 # violins of E5.5 and the figures of E4.4, and the figure of E6.2 of PQ-KDEy-rho*)
+# the KDEy versions of the SQS methods, in E5.5 and E4.4 again since 2026-11-28 but not in the paper's figures, which
+# would otherwise draw them (--exclude-methods replaces the default of the plots, which leaves them out)
+SQS_KDEY = ("SQS-H-KDEy", "SQS-Hbs-KDEy", "PQ-KDEy")
 BINFORM_SIDE_PRIOR = Command(
     "plot-binform-side-prior",
     "python -m uncawe.plots.binform_side_prior",
@@ -101,11 +104,12 @@ BINFORM_SIDE_PRIOR = Command(
         "vanilla_accuracy",
         "--exclude-methods",
         "SQS-B",
+        *SQS_KDEY,
     ),
 )
 PQ_RHO = Command("plot-pq-rho", "python -m uncawe.plots.pq_rho", ("--metrics", "vanilla_accuracy"))
 TARGET_SIZE_SCORES = Command(
-    "plot-target-size-scores", "python -m uncawe.plots.target_size_scores", ("--exclude-methods", "SQS-B")
+    "plot-target-size-scores", "python -m uncawe.plots.target_size_scores", ("--exclude-methods", "SQS-B", *SQS_KDEY)
 )
 # the tables whose CSV a figure reads, run before it (by --generate, also with --only): the per-pair CSV of E6.2 and
 # that of the E5.5 violins

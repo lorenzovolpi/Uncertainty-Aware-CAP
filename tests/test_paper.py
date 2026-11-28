@@ -83,12 +83,13 @@ class TestManifest(unittest.TestCase):
         for command in (paper.BINFORM_SIDE_PRIOR, paper.TARGET_SIZE_SCORES):
             with self.subTest(target=command.target):
                 excluded = command.args[command.args.index("--exclude-methods") + 1 :]
-                self.assertEqual(list(excluded), ["SQS-B"])
+                # the KDEy versions are in E5.5 and E4.4 again since 2026-11-28, but not in the paper's figures
+                self.assertEqual(list(excluded), ["SQS-B", *kdey])
         self.assertTrue(set(pacc) <= set(main_tables.MAIN_METHODS))
         self.assertFalse(set(kdey) & set(main_tables.MAIN_METHODS))
         self.assertIn("SQS-Hbs", shift_profile.DEFAULT_METHODS)
         self.assertFalse(set(kdey) & set(shift_profile.DEFAULT_METHODS))
-        self.assertEqual(target_size_scores.DEFAULT_EXCLUDE, ())
+        self.assertEqual(target_size_scores.DEFAULT_EXCLUDE, kdey)
         self.assertEqual(pq_rho.DEFAULT_QUANTIFIER, "pacc")
         for command in (paper.PQ_RHO, paper.PQ_RHO_TABLES):
             self.assertNotIn("--quantifier", command.args)
