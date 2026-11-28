@@ -548,6 +548,31 @@ class TestScores(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             plots.plot_scores(self.out["pairs"].iloc[:0], "a")
 
+    def test_incomplete_methods_are_left_out(self):
+        # user's decision of 2026-11-28: a method without every dataset and size is left out, with a warning
+        pairs = self.out["pairs"]
+        partial = (pairs["method"] == "PQ") & (pairs["dataset"] == "toy") & (pairs["v_level"] != "full")
+        only_full = (pairs["method"] == "SQS-H") & (pairs["v_level"] != "full")
+        rows = plots.dataset_rows(pairs.loc[~partial & ~only_full], "b")
+        kept, left_out = plots.complete_methods(rows, ["PQ", "SQS-H", "BayesCAP-Hf-real"])
+        self.assertEqual((kept, left_out), (["BayesCAP-Hf-real"], ["PQ", "SQS-H"]))
+        with patch("builtins.print") as printed:
+            fig = plots.plot_scores(pairs.loc[~partial & ~only_full], "b")
+        self.assertEqual(len(fig.axes[0].containers), 1)
+        self.assertIn("PQ, SQS-H", printed.call_args.args[0])
+        plt.close(fig)
+        # complete for none: not drawn, as with no results
+        with self.assertRaises(RuntimeError):
+            plots.plot_scores(
+                pairs.loc[~partial | (pairs["method"] != "PQ")], "b", exclude=["SQS-H", "BayesCAP-Hf-real"]
+            )
+
+    def test_no_figure_title(self):
+        for part in ("a", "b"):
+            fig = plots.plot_scores(self.out["pairs"], part)
+            self.assertIsNone(fig._suptitle)
+            plt.close(fig)
+
     def test_points_and_bars_are_those_of_dataset_bars(self):
         rows = plots.dataset_rows(self.out["pairs"], "a")
         methods = sorted(set(rows["method"]))

@@ -27,6 +27,10 @@ size by ``DODGE`` times the spacing (in decades) between consecutive sizes, so t
   class with fewer than ``MIN_CLASS_COUNT`` validation instances had a grey tick label with $^*$, no longer marked
   (user's decision; the tables still flag it).
 
+A method without a finite value for every dataset and size of the figure (a run not yet complete) is left out of it,
+with a warning (``complete_methods``, since 2026-11-28, user's decision). No figure title since 2026-11-28 (user's
+decision).
+
 ``--without poker_hand`` draws the means over the datasets without ``poker_hand`` (the check of the Analysis of E4.4b).
 ``--exclude-methods`` leaves methods out of the figures (the paper draws AC, SQS-Hbs, BayCAP-Hf and BayCAP-KDEy with
 $\tau$ selected inside the fit, as the E5.5 violins; ``uncawe/paper.py``).
@@ -136,23 +140,46 @@ def dataset_rows(pairs: pd.DataFrame, part: str, without: str | None = None) -> 
     )
 
 
+def complete_methods(rows: pd.DataFrame, methods: list[str]) -> tuple[list[str], list[str]]:
+    """The methods of ``methods`` with a finite value of every score of ``PANELS`` for every dataset and size of
+    ``rows`` (those found for any of ``methods``), and the others; since 2026-11-28 (user's decision) the others are
+    left out of the figure, so that a run not yet complete (e.g. E4.4b of part of the methods) does not stop it."""
+    rows = rows.loc[rows["method"].isin(methods)]
+    scores = [score for row in PANELS for score, _, _ in row]
+    grid = pd.MultiIndex.from_product([sorted(rows["dataset"].unique()), sorted(rows["x"].unique())])
+    kept, left_out = [], []
+    for method in methods:
+        part = rows.loc[rows["method"] == method]
+        finite = part.loc[np.isfinite(part[scores].to_numpy(dtype=float)).all(axis=1)]
+        present = pd.MultiIndex.from_frame(finite[["dataset", "x"]])
+        (kept if grid.isin(present).all() else left_out).append(method)
+    return kept, left_out
+
+
 def plot_scores(pairs: pd.DataFrame, part: str, without: str | None = None, exclude=()):
     """One figure of a part of E4.4: AE and $W$ in the first row, amplitude and coverage in the second, against $|U|$
     (part ``a``) or the fraction of $V$ (part ``b``), one line per method with the means and bars of
-    ``plots/common.py:dataset_bars``; the methods of ``exclude`` are not drawn."""
+    ``plots/common.py:dataset_bars``; the methods of ``exclude`` are not drawn, nor, with a warning, those without
+    every dataset and size (``complete_methods``); no figure title since 2026-11-28 (user's decision)."""
     rows = dataset_rows(pairs, part, without)
     if rows.empty or rows["x"].nunique() < 2:
         raise RuntimeError(f"No results of E4.4{part} at two or more sizes.")
     methods = [m for m in PLOT_ORDER if m in set(rows["method"]) and m not in exclude]
+    methods, left_out = complete_methods(rows, methods)
+    if left_out:
+        print(f"E4.4{part}: left out, results not complete for every dataset and size: {', '.join(left_out)}")
+    if not methods:
+        raise RuntimeError(f"No method of E4.4{part} has results for every dataset and size.")
+    rows = rows.loc[rows["method"].isin(methods)]
+    if rows["x"].nunique() < 2:
+        raise RuntimeError(f"No results of E4.4{part} at two or more sizes.")
     sizes = np.sort(rows["x"].unique())
     step = float(np.median(np.diff(np.log10(sizes))))
     n_rows, n_cols = len(PANELS), len(PANELS[0])
     fig, axes = plt.subplots(n_rows, n_cols, figsize=(4.6 * n_cols, 3.4 * n_rows), squeeze=False)
-    n_datasets = 0
     for r, panel_row in enumerate(PANELS):
         for ax, (name, label, geometric) in zip(axes[r], panel_row):
             bars = dataset_bars(rows, name, "x", methods, log=geometric)
-            n_datasets = int(bars["n_datasets"].iloc[0])
             for i, method in enumerate(methods):
                 line = bars.loc[bars["method"] == method].sort_values("x")
                 shift = 10 ** (DODGE * step * (i - (len(methods) - 1) / 2))
@@ -193,13 +220,7 @@ def plot_scores(pairs: pd.DataFrame, part: str, without: str | None = None, excl
         for m in methods
     ]
     fig.legend(handles=handles, loc="lower center", ncol=len(handles), fontsize=font_size(8), frameon=False)
-    where = "full $V$" if part == "a" else "$|U|=1000$"
-    extra = "" if without is None else f", without {without}"
-    fig.suptitle(
-        f"E4.4{part}: LR, {where}, {n_datasets} datasets{extra}; geometric mean (coverage: mean) over the datasets, "
-        "bars $\\pm1$ standard error after removing each dataset's level",
-        fontsize=font_size(9),
-    )
+    # no figure title since 2026-11-28 (user's decision): the file name gives the part and the subset of datasets
     fig.tight_layout(rect=(0, 0.05, 1, 1))
     return fig
 
