@@ -552,7 +552,7 @@ class TestScores(unittest.TestCase):
         rows = plots.dataset_rows(self.out["pairs"], "a")
         methods = sorted(set(rows["method"]))
         fig = plots.plot_scores(self.out["pairs"], "a")
-        ordered = [m for m in plots.E44_METHODS if m in methods]
+        ordered = [m for m in plots.PLOT_ORDER if m in methods]
         for ax, (score, log) in zip(
             fig.axes[:4], (("ae", True), ("winkler", True), ("amplitude", True), ("coverage", False))
         ):

@@ -117,6 +117,13 @@ class TestManifest(unittest.TestCase):
         excluded = set(paper.TARGET_SIZE_SCORES.args[paper.TARGET_SIZE_SCORES.args.index("--exclude-methods") + 1 :])
         drawn = [method for method in E44_METHODS if method not in excluded]
         self.assertEqual(drawn, ["BayesCAP-Hf-real-tcal", "BayCAP-KDEy-h-inst-cb-tcal-keep", "AC-LSB", "SQS-Hbs"])
+        # in the order of the violins (user's decision of 2026-11-28)
+        from uncawe.plots import binform_side_prior, target_size_scores
+
+        in_plot = [method for method in target_size_scores.PLOT_ORDER if method in drawn]
+        self.assertEqual(in_plot, ["AC-LSB", "SQS-Hbs", "BayesCAP-Hf-real-tcal", "BayCAP-KDEy-h-inst-cb-tcal-keep"])
+        violins = [method for method, *_ in binform_side_prior.violin_cells()]
+        self.assertEqual(in_plot, [method for method in dict.fromkeys(violins) if method in drawn])
 
     def test_sqs_b_is_left_out_of_the_figures(self):
         for command in (paper.SHIFT_PROFILE, paper.BINFORM_SIDE_PRIOR, paper.TARGET_SIZE_SCORES):

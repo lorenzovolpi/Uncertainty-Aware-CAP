@@ -55,6 +55,26 @@ FIGURES = {"u-scores": "a", "v-scores": "b"}
 # 2026-11-27 no method (user's decision); since 2026-11-28 the KDEy versions are among E44_METHODS again but not drawn by default: the PACC versions are the
 # SQS methods of main (user's decision of 2026-11-27)
 DEFAULT_EXCLUDE = ("SQS-H-KDEy", "SQS-Hbs-KDEy", "PQ-KDEy")
+# the order of the lines and of the legend: since 2026-11-28 (user's decision) that of the E5.5 violins
+# (plots/binform_side_prior.py:METHOD_ORDER), AC, the SQS methods, then BayCAP; before, E44_METHODS
+PLOT_ORDER = (
+    "AC-LSB",
+    "PQ",
+    "PQ-KDEy",
+    "SQS-H",
+    "SQS-H-KDEy",
+    "SQS-Hbs",
+    "SQS-Hbs-KDEy",
+    "SQS-B",
+    "BayesCAP-Hf-real",
+    "BayCAP-KDEy-h-inst",
+    "BayCAP-KDEy-h-inst-cb",
+    "BayesCAP-tcal",
+    "BayesCAP-real-tcal",
+    "BayesCAP-Hf-real-tcal",
+    "BayCAP-KDEy-h-inst-cb-tcal-keep",
+)
+assert sorted(PLOT_ORDER) == sorted(E44_METHODS)
 METHOD_COLORS = {
     "BayesCAP-Hf-real": "#1f77b4",
     "BayCAP-KDEy-h-inst": "#d62728",
@@ -123,7 +143,7 @@ def plot_scores(pairs: pd.DataFrame, part: str, without: str | None = None, excl
     rows = dataset_rows(pairs, part, without)
     if rows.empty or rows["x"].nunique() < 2:
         raise RuntimeError(f"No results of E4.4{part} at two or more sizes.")
-    methods = [m for m in E44_METHODS if m in set(rows["method"]) and m not in exclude]
+    methods = [m for m in PLOT_ORDER if m in set(rows["method"]) and m not in exclude]
     sizes = np.sort(rows["x"].unique())
     step = float(np.median(np.diff(np.log10(sizes))))
     n_rows, n_cols = len(PANELS), len(PANELS[0])
