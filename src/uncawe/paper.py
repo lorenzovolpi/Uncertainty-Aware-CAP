@@ -203,6 +203,9 @@ ARTEFACTS = (
     Artefact("figures", "plots/pq_rho/pq_rho_ae_w_vanilla_accuracy", PQ_RHO),
     Artefact("figures", "plots/target_size/u_scores/target_size_u-scores", TARGET_SIZE_SCORES),
     Artefact("figures", "plots/target_size/v_scores/target_size_v-scores", TARGET_SIZE_SCORES),
+    # the training and average test times of E4.4 since 2026-11-28 (user's decision), drawn by the same command
+    Artefact("figures", "plots/target_size/u_times/target_size_u-times", TARGET_SIZE_SCORES),
+    Artefact("figures", "plots/target_size/v_times/target_size_v-times", TARGET_SIZE_SCORES),
 )
 
 

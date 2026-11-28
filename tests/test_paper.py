@@ -111,6 +111,18 @@ class TestManifest(unittest.TestCase):
         self.assertEqual(paper.with_prerequisites([paper.PQ_RHO]), [paper.PQ_RHO_TABLES, paper.PQ_RHO])
         self.assertEqual(len(order), len(set(order)))
 
+    def test_target_size_times_are_in_the_paper_set(self):
+        # user's decision of 2026-11-28
+        from uncawe.plots import target_size_scores
+
+        _, artefacts = paper.ITEMS["plot-target-size-scores"]
+        names = [os.path.basename(a.source) for a in artefacts]
+        self.assertEqual(
+            names,
+            ["target_size_u-scores", "target_size_v-scores", "target_size_u-times", "target_size_v-times"],
+        )
+        self.assertEqual([f"target_size_{name}" for name in target_size_scores.parse_args([]).figures], names)
+
     def test_target_size_figures_draw_the_methods_of_the_violins(self):
         from uncawe.experiments.target_size import E44_METHODS
 
