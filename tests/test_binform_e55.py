@@ -680,7 +680,11 @@ class TablesTest(unittest.TestCase):
         for distribution in binform.E55_DISTRIBUTIONS:
             for level in plots.LEVELS:
                 fig = plots.plot_violins(bags, distribution, level=level)
-                self.assertEqual(len([ax for ax in fig.axes if ax.get_title()]), 2)
+                # no panel title since 2026-11-28 (user's decision), the vertical labels name the scores
+                self.assertEqual([ax.get_title() for ax in fig.axes[:2]], ["", ""])
+                self.assertEqual(
+                    [ax.get_ylabel() for ax in fig.axes[:2]], ["AE (log scale)", "Winkler score (log scale)"]
+                )
                 self.assertEqual(fig.get_suptitle(), "")  # no figure title (user's decision of 2026-11-28)
                 labels = [t.get_text() for t in fig.axes[0].get_xticklabels()]
                 self.assertEqual(labels[:4], ["no prior", "no prior", "wrong", "uniform"])

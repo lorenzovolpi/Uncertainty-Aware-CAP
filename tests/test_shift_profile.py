@@ -128,7 +128,7 @@ class TestProfile(unittest.TestCase):
         fig, values = plot_profile([("all $K$", dataset_profile(df))], ["A", "B"], 4)
         left, right = fig.axes[:2]
         self.assertEqual((left.get_yscale(), right.get_yscale()), ("log", "log"))
-        self.assertEqual([left.get_title(), right.get_title()], ["AE", "W"])
+        self.assertEqual([left.get_title(), right.get_title()], ["", ""])  # no panel title (user's decision)
         # user's decision of 2026-11-28: a label per facet, no title on the horizontal axis
         self.assertEqual([left.get_ylabel(), right.get_ylabel()], ["AE (log scale)", "Winkler score (log scale)"])
         self.assertEqual([left.get_xlabel(), right.get_xlabel()], ["", ""])

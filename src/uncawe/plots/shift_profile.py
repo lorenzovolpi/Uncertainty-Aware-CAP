@@ -176,7 +176,7 @@ def plot_profile(rows: list[tuple[str, pd.DataFrame]], methods: list[str], n_bin
     values = []
     for r, (label, part) in enumerate(rows):
         present = [method for method in methods if method in set(part["method"])]
-        for c, (metric, name) in enumerate(METRICS):
+        for c, (metric, _) in enumerate(METRICS):
             ax = axes[r, c]
             summary = geometric_summary(part, metric, present)
             n_datasets = int(summary["n_datasets"].iloc[0])
@@ -216,8 +216,7 @@ def plot_profile(rows: list[tuple[str, pd.DataFrame]], methods: list[str], n_bin
             ax.yaxis.set_minor_formatter(NullFormatter())
             ax.grid(which="major", color="#e5e5e5", linewidth=0.5)
             ax.tick_params(labelsize=font_size(8))
-            if r == 0:
-                ax.set_title(name, fontsize=font_size(11))
+            # no panel title since 2026-11-28 (user's decision; before, "AE" and "W"): the vertical labels name the scores
             y_label = Y_LABELS[metric] if len(rows) == 1 else f"{label} ({n_datasets} datasets)\n{Y_LABELS[metric]}"
             ax.set_ylabel(y_label, fontsize=font_size(10))
             if r == len(rows) - 1:

@@ -260,7 +260,7 @@ def plot_violins(
         ax.grid(axis="y", color="#d9d9d9", linewidth=0.6)
         ax.grid(axis="x", visible=False)
         ax.set_axisbelow(True)
-        ax.set_title(label, fontsize=font_size(11))
+        # no panel title since 2026-11-28 (user's decision; before, the score): the vertical labels name the scores
     markers = [
         plt.Line2D([], [], marker="o", linestyle="", markersize=5, color="white", markeredgecolor="#1f1f1f"),
         plt.Line2D([], [], marker="D", linestyle="", markersize=5, color="#1f1f1f", markeredgecolor="white"),
