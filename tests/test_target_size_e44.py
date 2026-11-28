@@ -78,6 +78,7 @@ class TestLevels(unittest.TestCase):
             patch.object(ts, "_pretrains", return_value=[("info", p)]),
             patch.object(ts, "_val_counts", return_value=np.array([18, 400])),
             patch.object(ts, "_all_results_exist", return_value=False),
+            patch.object(ts, "task_cost", return_value=None),
         ):
             with_threshold = ts.tasks(**kwargs)
             without = ts.tasks(min_class_count=None, **kwargs)
@@ -85,6 +86,71 @@ class TestLevels(unittest.TestCase):
         self.assertEqual({t.level for t in without}, set(ts.E44_LEVELS))
         self.assertEqual(len(without), 1 + 4 * ts.N_V_SEEDS)
         self.assertTrue(all(t.min_class_count is None for t in without))
+
+    def test_tasks_longest_first(self):
+        # since 2026-11-28: the tasks without a stored timing first (decreasing K, then size), then by decreasing
+        # estimated cost; the tasks are the same as before, only their order changes
+        big = SimpleNamespace(
+            domain="classic",
+            d_info=SimpleNamespace(name="letter", n_classes=26),
+            h_info=SimpleNamespace(name="LR", full_name="LR"),
+        )
+        small = SimpleNamespace(
+            domain="classic",
+            d_info=SimpleNamespace(name="german", n_classes=2),
+            h_info=SimpleNamespace(name="LR", full_name="LR"),
+        )
+        costs = {("german", "BayesCAP-Hf-real-tcal"): 2000.0, ("german", "BayCAP-KDEy-h-inst-cb-tcal-keep"): 800.0}
+        kwargs = {
+            "methods": ("BayCAP-KDEy-h-inst-cb-tcal-keep", "BayesCAP-Hf-real-tcal"),
+            "sizes": (1000,),
+            "levels": ("full", "1/2"),
+            "n_v_seeds": 1,
+            "min_class_count": None,
+        }
+        with (
+            patch.object(ts, "_pretrains", return_value=[("big", big), ("small", small)]),
+            patch.object(ts, "_val_counts", return_value=np.array([400, 400])),
+            patch.object(ts, "_all_results_exist", return_value=False),
+            patch.object(ts, "task_cost", side_effect=lambda p, t: costs.get((p.d_info.name, t.method_name))),
+        ):
+            todo = ts.tasks(**kwargs)
+        self.assertEqual(
+            [(t.info_path, t.method_name, t.level) for t in todo],
+            [
+                ("big", "BayCAP-KDEy-h-inst-cb-tcal-keep", "full"),
+                ("big", "BayesCAP-Hf-real-tcal", "full"),
+                ("big", "BayCAP-KDEy-h-inst-cb-tcal-keep", "1/2"),
+                ("big", "BayesCAP-Hf-real-tcal", "1/2"),
+                ("small", "BayesCAP-Hf-real-tcal", "full"),
+                ("small", "BayesCAP-Hf-real-tcal", "1/2"),
+                ("small", "BayCAP-KDEy-h-inst-cb-tcal-keep", "full"),
+                ("small", "BayCAP-KDEy-h-inst-cb-tcal-keep", "1/2"),
+            ],
+        )
+
+    def test_task_cost_from_stored_timings(self):
+        p = SimpleNamespace(
+            domain="classic",
+            d_info=SimpleNamespace(name="german", n_classes=2),
+            h_info=SimpleNamespace(name="LR", full_name="LR"),
+        )
+
+        def store(folder, t_train, t_test):
+            path = ts.local_path("classic", "german", "LR", "SQS-H", "vanilla_accuracy", experiment=folder)
+            os.makedirs(os.path.dirname(path), exist_ok=True)
+            pd.DataFrame({"t_train": [t_train], "t_test_ave": [t_test]}).to_parquet(path)
+
+        task = ts.Task("i", "SQS-H", 1000, "1/2", 0, 100)
+        with tempfile.TemporaryDirectory() as root, patch.object(ts.env, "root_dir", root):
+            self.assertIsNone(ts.task_cost(p, task))
+            # |U| of main: the timing of main until the full-V cell of the study is stored
+            store("main", 10.0, 1.0)
+            self.assertEqual(ts.task_cost(p, task), 10.0 + 100 * 1.0)
+            store(ts.result_folder(1000, "full", 0), 20.0, 2.0)
+            self.assertEqual(ts.task_cost(p, task), 20.0 + 100 * 2.0)
+            # another |U|: only the full-V cell of the study at that size
+            self.assertIsNone(ts.task_cost(p, ts.Task("i", "SQS-H", 300, "full", 0, 100)))
 
     def test_unknown_level_or_method(self):
         with self.assertRaises(ValueError):

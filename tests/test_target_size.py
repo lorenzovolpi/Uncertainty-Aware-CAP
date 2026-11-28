@@ -592,6 +592,7 @@ class TestTasks(unittest.TestCase):
             patch.object(ts, "_pretrains", return_value=[("info", p)]),
             patch.object(ts, "_val_counts", return_value=np.array([400, 300, 200])),
             patch.object(ts, "_all_results_exist", side_effect=lambda _, task: task.size == 1000),
+            patch.object(ts, "task_cost", return_value=None),
         ):
             todo = ts.tasks(sizes=ts.U_SIZES, levels=("full",))
         self.assertEqual(sorted({t.size for t in todo}), [100, 300, 3000, 10000])

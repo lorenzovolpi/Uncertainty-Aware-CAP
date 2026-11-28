@@ -540,6 +540,59 @@ def _val_counts(p: PretrainInfo) -> np.ndarray:
     return np.bincount(y, minlength=int(p.d_info.n_classes))
 
 
+# the stored results of main, whose timings estimate the cost of a task of |U| = SAMPLE_SIZE not yet run in this study
+COST_MAIN_EXPERIMENT = "main"
+COST_ACC = "vanilla_accuracy"
+
+
+def _stored_cost(path: str, n_bags: int) -> float | None:
+    """The training time plus ``n_bags`` times the mean test time stored in the result ``path``, or ``None``."""
+    if not os.path.exists(path):
+        return None
+    try:
+        times = pd.read_parquet(path, columns=["t_train", "t_test_ave"])
+    except (OSError, ValueError, KeyError):
+        return None
+    if times.empty:
+        return None
+    return float(times["t_train"].iloc[0] + n_bags * times["t_test_ave"].iloc[0])
+
+
+def task_cost(p: PretrainInfo, task: Task) -> float | None:
+    """The estimated duration in seconds of ``task``: the timing stored for its method and pair in this study at its
+    size with the full $V$ (seed $0$), or, when that cell is not stored and $|U|$ is that of ``main``, the timing
+    stored in ``main``; ``None`` otherwise. Only the order of the tasks depends on it, not the results."""
+    full = local_path(
+        p.domain,
+        p.d_info.name,
+        p.h_info.full_name,
+        task.method_name,
+        COST_ACC,
+        experiment=result_folder(task.size, "full", 0),
+    )
+    cost = _stored_cost(full, task.n_bags)
+    if cost is None and task.size == SAMPLE_SIZE:
+        main = local_path(
+            p.domain, p.d_info.name, p.h_info.full_name, task.method_name, COST_ACC, experiment=COST_MAIN_EXPERIMENT
+        )
+        cost = _stored_cost(main, task.n_bags)
+    return cost
+
+
+def longest_first(todo: list[tuple[Task, int, float | None]]) -> list[Task]:
+    """The tasks of ``todo`` (``(task, n_classes, cost)``) longest first: those without an estimated cost first, by
+    decreasing number of classes, then by decreasing size, then the others by decreasing cost; ties keep the order of
+    ``todo`` (stable sort), as built by ``tasks`` (pairs by decreasing $K$, then level, size, seed and method)."""
+
+    def key(item):
+        task, n_classes, cost = item
+        if cost is None:
+            return (0, -n_classes, -task.size)
+        return (1, -cost, 0)
+
+    return [task for task, *_ in sorted(todo, key=key)]
+
+
 def tasks(
     datasets=DATASETS,
     classifiers=CLASSIFIERS,
@@ -553,7 +606,8 @@ def tasks(
 ) -> list[Task]:
     """The tasks still to run: every (pair, method, size, available level, $V$ seed), the full $V$ with seed $0$ only;
     a subsampled level is left out on the datasets where a class would keep fewer than ``min_class_count`` (never
-    with ``min_class_count=None``)."""
+    with ``min_class_count=None``). Longest first (``task_cost``, ``longest_first``; since 2026-11-28, before by
+    pair with decreasing $K$, then level, size, seed and method); the order changes no result."""
     unknown = sorted(set(methods) - set(STUDY_METHODS)) + sorted(set(levels) - set(ALL_LEVELS))
     if unknown:
         raise ValueError(f"Unknown methods or levels: {unknown}")
@@ -578,8 +632,11 @@ def tasks(
                             if log is not None:
                                 log.info(f"[{p.h_info.name}@{name}] {method_name} {task.folder} exists, skipping")
                             continue
-                        out.append(task)
-    return out
+                        out.append((task, int(p.d_info.n_classes), task_cost(p, task)))
+    if log is not None and out:
+        n_unknown = sum(cost is None for *_, cost in out)
+        log.info(f"{len(out)} tasks, longest first ({n_unknown} without a stored timing)")
+    return longest_first(out)
 
 
 def split_pools(todo: list[Task]) -> tuple[list[Task], list[Task]]:
