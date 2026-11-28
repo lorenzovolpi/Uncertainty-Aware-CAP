@@ -114,7 +114,7 @@ class SqsKdeyTablesTest(unittest.TestCase):
                 self.assertIn(name, error_split.SHORT_LABELS)
                 self.assertIn(name, ts_tables.SHORT_LABELS)
         for name in shift_profile.DEFAULT_METHODS:
-            self.assertIn(name, shift_profile.SHIFT_PROFILE_COLORS)
+            self.assertIn(name, plots_common.METHOD_COLORS)
         colors = [plots_common.METHOD_COLORS[m] for m in (*KDEY, *PACC_METHODS)]
         self.assertEqual(len(set(colors)), len(colors))
 

@@ -441,7 +441,7 @@ class FactoryTest(unittest.TestCase):
         self.assertIn("BayesCAP-tcal", DEFAULT_METHODS)
         self.assertEqual(shift_profile.DEFAULT_METHODS[-2:], defaults[2:])
         for name in shift_profile.DEFAULT_METHODS:
-            self.assertIn(name, shift_profile.SHIFT_PROFILE_COLORS)
+            self.assertIn(name, METHOD_COLORS)
 
     def test_keep_grid(self):
         self.assertEqual(

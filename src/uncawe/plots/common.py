@@ -19,9 +19,15 @@ DEFAULT_DOMAIN = "classic"
 # decision), as in tables/main.py:MAIN_METHODS
 # the SQS methods with PACC as quantifier, as in the paper (user's decision of 2026-11-27, after card WP-36; from 2026-11-26 their KDEy versions)
 DEFAULT_METHODS = ["DoC", "QuAcc_NxN", "O-LEAP", "SQS-H", "SQS-Hbs", "PQ", "BayesCAP-tcal"]
+# the colours of every figure of the paper (user's decision of 2026-11-28): the colours of the shift profile of
+# 2026-11-21 for AC, SQS-Hbs, SQS-B, BayCAP-Hf and BayCAP-KDEy (with tau selected inside the fit), and, so that the 11
+# methods of the coverage vs amplitude figure stay distinct, new ones for LEAP (#00441B), DoC (#BCBD22) and SQS-S
+# (#E7298A, PQ); the methods that had one of these colours got another (BayesCAP, BayCAP-KDEy-h-inst-tcal,
+# BayCAP-KDEy-Hf-mlp-real); the shift profile, the E5.5 violins, the E4.4 figures and the coverage vs amplitude figure
+# read this dictionary
 METHOD_COLORS = {
-    "O-LEAP": "#4C78A8",
-    "BayesCAP": "#F58518",
+    "O-LEAP": "#00441B",
+    "BayesCAP": "#FF7F0E",
     "BayesCAP-real": "#9D755D",
     "BayesCAP-EB": "#EECA3B",
     "BayesCAP-EB-real": "#FF9DA6",
@@ -43,16 +49,16 @@ METHOD_COLORS = {
     "BayCAP-EMQ-mlp-real": "#C5B0D5",
     # E3.2: BayCAP-KDEy with a random C, one hue per input classifier
     "BayCAP-KDEy-Hf-h-real": "#17BECF",
-    "BayCAP-KDEy-Hf-mlp-real": "#BCBD22",
+    "BayCAP-KDEy-Hf-mlp-real": "#DBDB8D",
     # the SQS methods with PACC (the defaults) keep their colours, the KDEy versions (card WP-36) get lighter ones
     # (user's decision of 2026-11-27, after card WP-36)
-    "PQ": "#E45756",
+    "PQ": "#E7298A",
     "SQS-H": "#6B3D9A",
     "SQS-Hbs": "#B279A2",
     "PQ-KDEy": "#FF9DA7",
     "SQS-H-KDEy": "#CAB2D6",
     "SQS-Hbs-KDEy": "#E7C6DD",
-    "SQS-B": "#FF7F0E",
+    "SQS-B": "#F58518",
     # E7.1: the methods with per-class leave-one-out bandwidths
     "BayCAP-KDEy-mlp-real-loo": "#1B7837",
     "SQS-B-loo": "#B35806",
@@ -63,12 +69,12 @@ METHOD_COLORS = {
     # runs (tables/tcal_methods.py, card WP-33) for the base whose -tcal method is not stored
     "BayesCAP-tcal": "#B35A00",
     "BayesCAP-real-tcal": "#5C4033",
-    "BayesCAP-Hf-real-tcal": "#8C6D31",
-    "BayCAP-KDEy-h-inst-cb-tcal-keep": "#A1D99B",
+    "BayesCAP-Hf-real-tcal": "#E45756",
+    "BayCAP-KDEy-h-inst-cb-tcal-keep": "#54A24B",
     "BayCAP-KDEy-h-inst-cb-tcal-resel": "#74C476",
     "BayCAP-KDEy-h-inst-cb-keep": "#238B45",
-    "BayCAP-KDEy-h-inst-tcal": "#00441B",
-    "DoC": "#54A24B",
+    "BayCAP-KDEy-h-inst-tcal": "#005A32",
+    "DoC": "#BCBD22",
     "QuAcc_NxN": "#72B7B2",
     "B-CBPE": "#FF0000",
     "BE-CBPE": "#00FF00",
@@ -76,7 +82,7 @@ METHOD_COLORS = {
     # E8.1: Average Confidence with LasCal and the central interval (card WP-29)
     "AC": "#8C564B",
     # E8.3: AC and L-CBPE with label-shift binning (card WP-32)
-    "AC-LSB": "#E6550D",
+    "AC-LSB": "#4C78A8",
     "L-CBPE-LSB": "#17BECF",
     # E8.2: the rate matrix of V rescaled by a point quantifier, and the oracle reference (card WP-30)
     "CTT-KDEy": "#1F77B4",

@@ -55,7 +55,7 @@ from matplotlib.lines import Line2D
 
 from uncawe import env
 from uncawe.experiments.target_size import E44_LEVELS, E44_METHODS, EXPERIMENT
-from uncawe.plots.common import dataset_bars, font_size
+from uncawe.plots.common import METHOD_COLORS, dataset_bars, font_size
 from uncawe.tables.target_size_scores import CHECK_DATASET, SHORT_LABELS, compute, load_results, part_rows
 
 FIGURES = {"u-scores": "a", "v-scores": "b", "u-times": "a", "v-times": "b"}
@@ -83,29 +83,8 @@ PLOT_ORDER = (
     "BayCAP-KDEy-h-inst-cb-tcal-keep",
 )
 assert sorted(PLOT_ORDER) == sorted(E44_METHODS)
-METHOD_COLORS = {
-    "BayesCAP-Hf-real": "#1f77b4",
-    "BayCAP-KDEy-h-inst": "#d62728",
-    "BayCAP-KDEy-h-inst-cb": "#e377c2",
-    # the former BayCAP-KDEy (invalidated), no longer among E44_METHODS (card WP-33)
-    "BayCAP-KDEy-mlp-real": "#7f7f7f",
-    # WP-34 (BayCAP-pop and BayCAP-sample in E4.4 since 2026-11-28, with their colours of plots/common.py)
-    "BayesCAP-tcal": "#B35A00",
-    "BayesCAP-real-tcal": "#5C4033",
-    "BayesCAP-Hf-real-tcal": "#17becf",
-    "BayCAP-KDEy-h-inst-cb-tcal-keep": "#bcbd22",
-    "BayCAP-KDEy-h-inst-cb-tcal-resel": "#dbdb8d",
-    # AC-LSB (label AC) since 2026-11-28, with its colour of plots/common.py
-    "AC-LSB": "#E6550D",
-    # the SQS methods with PACC keep their colours, the KDEy versions (card WP-36) get lighter ones (user's decision of 2026-11-27, after card WP-36)
-    "SQS-H": "#2ca02c",
-    "SQS-Hbs": "#ff7f0e",
-    "PQ": "#9467bd",
-    "SQS-H-KDEy": "#98df8a",
-    "SQS-Hbs-KDEy": "#ffbb78",
-    "PQ-KDEy": "#c5b0d5",
-    "SQS-B": "#8c564b",
-}
+# the colours: the shared ones of plots/common.py since 2026-11-28 (user's decision: the same colour for a method in
+# every figure of the paper); before, this figure had its own
 # since 2026-11-28 (user's decision) every level as a percentage, the two irrational fractions rounded (70% and 35%)
 LEVEL_TICKS = {
     "full": "100%",

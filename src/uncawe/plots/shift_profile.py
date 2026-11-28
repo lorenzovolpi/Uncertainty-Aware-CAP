@@ -48,6 +48,7 @@ from uncawe.config import acc_from_ct, get_acc_names
 from uncawe.plots.common import (
     DEFAULT_DOMAIN,
     EXPERIMENT,
+    METHOD_COLORS,
     dataset_bars,
     font_size,
     method_table_label,
@@ -68,19 +69,8 @@ METRICS = (("acc_err", "AE"), ("winkler", "W"))
 # SQS-Hbs with PACC as quantifier (user's decision of 2026-11-27, after card WP-36; on 2026-11-26 its KDEy version of card WP-36)
 # AC (AC-LSB) in place of LEAP (O-LEAP), with its colour (user's decision of 2026-11-28)
 DEFAULT_METHODS = ("AC-LSB", "SQS-Hbs", "SQS-B", "BayesCAP-Hf-real-tcal", "BayCAP-KDEy-h-inst-cb-tcal-keep")
-# colours of this figure only (user's decision of 2026-11-21): the shared METHOD_COLORS of BayesCAP-Hf-real and
-# BayCAP-KDEy-mlp-real are too faint next to the other three; methods not listed fall back to grey
-SHIFT_PROFILE_COLORS = {
-    "O-LEAP": "#4C78A8",
-    "AC-LSB": "#4C78A8",
-    "SQS-Hbs": "#B279A2",
-    "SQS-Hbs-KDEy": "#B279A2",
-    "SQS-B": "#F58518",
-    "BayesCAP-Hf-real": "#E45756",
-    "BayCAP-KDEy-h-inst": "#54A24B",
-    "BayesCAP-Hf-real-tcal": "#E45756",
-    "BayCAP-KDEy-h-inst-cb-tcal-keep": "#54A24B",
-}
+# the shared colours of plots/common.py since 2026-11-28 (user's decision: the same colour for a method in every figure
+# of the paper); from 2026-11-21 this figure had its own (SHIFT_PROFILE_COLORS), which became the shared ones
 # groups of the number of classes K, as (lower, upper) bounds, upper None for no bound
 K_GROUPS = ((2, 2), (3, 9), (10, None))
 DEFAULT_BINS = 10
@@ -195,7 +185,7 @@ def plot_profile(rows: list[tuple[str, pd.DataFrame]], methods: list[str], n_bin
                     x + 1 + shift,
                     y,
                     yerr=[y - line["lower"].to_numpy(), line["upper"].to_numpy() - y],
-                    color=SHIFT_PROFILE_COLORS.get(method, "#8c8c8c"),
+                    color=METHOD_COLORS.get(method, "#8c8c8c"),
                     linewidth=1.4,
                     marker="o",
                     markersize=3.5,

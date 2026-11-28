@@ -111,6 +111,26 @@ class TestManifest(unittest.TestCase):
         self.assertEqual(paper.with_prerequisites([paper.PQ_RHO]), [paper.PQ_RHO_TABLES, paper.PQ_RHO])
         self.assertEqual(len(order), len(set(order)))
 
+    def test_one_colour_per_method_in_every_figure(self):
+        # user's decision of 2026-11-28: the colours of the shift profile, shared by every figure of the paper
+        from uncawe.plots import amplitude_vs_coverage, binform_side_prior, shift_profile, target_size_scores
+        from uncawe.plots.common import METHOD_COLORS
+
+        expected = {
+            "AC-LSB": "#4C78A8",
+            "SQS-Hbs": "#B279A2",
+            "SQS-B": "#F58518",
+            "BayesCAP-Hf-real-tcal": "#E45756",
+            "BayCAP-KDEy-h-inst-cb-tcal-keep": "#54A24B",
+        }
+        self.assertEqual({method: METHOD_COLORS[method] for method in expected}, expected)
+        for module in (shift_profile, binform_side_prior, target_size_scores, amplitude_vs_coverage):
+            self.assertIs(module.METHOD_COLORS, METHOD_COLORS)
+        self.assertFalse(hasattr(shift_profile, "SHIFT_PROFILE_COLORS"))
+        # the methods of the coverage vs amplitude figure have distinct colours
+        colours = [METHOD_COLORS[method].upper() for method in amplitude_vs_coverage.PLOT_METHODS]
+        self.assertEqual(len(set(colours)), len(colours))
+
     def test_target_size_times_are_in_the_paper_set(self):
         # user's decision of 2026-11-28
         from uncawe.plots import target_size_scores
