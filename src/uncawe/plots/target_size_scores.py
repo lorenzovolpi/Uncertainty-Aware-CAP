@@ -15,7 +15,8 @@ and the coverage of the interval; one line per method. The values and the bars f
 - coverage (which can be $0$): the arithmetic mean over the datasets on a linear axis, with bars of $\pm1$ standard
   error over the datasets of the values after removing each dataset's mean, and a dashed line at the nominal $0.95$.
 
-Every vertical axis is linear (user's decision of 2026-11-25), with the labels AE, W, Amplitude and Coverage.
+Every vertical axis is linear (user's decision of 2026-11-25), with the labels AE, Winkler score (W until 2026-11-28),
+Amplitude and Coverage.
 
 The bars depend on the set of plotted methods, the points do not. Before 2026-11-25: two panels (AE, $W$), arithmetic
 means over the pairs with bars of $\pm1$ standard error over the pairs. The methods are shifted sideways around each
@@ -95,9 +96,10 @@ LEVEL_TICKS = {
     "1/(2sqrt2)": "35%",
     "1/4": "25%",
 }
-# rows of panels: (score, label, geometric mean with bars from the logarithms); every vertical axis is linear
+# rows of panels: (score, label, geometric mean with bars from the logarithms); every vertical axis is linear; the label
+# of W is "Winkler score" since 2026-11-28 (user's decision; "W" before), and the time labels say "log scale"
 PANELS = (
-    (("ae", "AE", True), ("winkler", "W", True)),
+    (("ae", "AE", True), ("winkler", "Winkler score", True)),
     (("amplitude", "Amplitude", True), ("coverage", "Coverage", False)),
 )
 # the times figures (since 2026-11-28, user's request): the fitting time of a task and the mean time per bag, from
@@ -107,8 +109,8 @@ PANELS = (
 # |U| or against the fraction of V): the training time against the fraction of V (part b) on the left, the average
 # test time per bag against |U| (part a) on the right; (panel, part)
 TIME_PANELS = (
-    (("t_train", "Training time (s)", True), "b"),
-    (("t_test_ave", "Avg. test time per bag (s)", True), "a"),
+    (("t_train", "Training time (s, log scale)", True), "b"),
+    (("t_test_ave", "Avg. test time per bag (s, log scale)", True), "a"),
 )
 LOG_AXES = {"t_train", "t_test_ave"}
 NOMINAL_COVERAGE = 0.95

@@ -526,7 +526,7 @@ class TestScores(unittest.TestCase):
         for part in ("a", "b"):
             fig = plots.plot_scores(self.out["pairs"], part)
             axes = fig.axes[:4]
-            self.assertEqual([ax.get_ylabel() for ax in axes], ["AE", "W", "Amplitude", "Coverage"])
+            self.assertEqual([ax.get_ylabel() for ax in axes], ["AE", "Winkler score", "Amplitude", "Coverage"])
             self.assertEqual([ax.get_yscale() for ax in axes], ["linear"] * 4)
             self.assertTrue(all(ax.get_xscale() == "log" for ax in axes))
             # the nominal coverage line
@@ -578,7 +578,10 @@ class TestScores(unittest.TestCase):
         times = plots.time_pairs(self.out["cost"])
         fig = plots.plot_times(times)
         left, right = fig.axes[:2]
-        self.assertEqual([left.get_ylabel(), right.get_ylabel()], ["Training time (s)", "Avg. test time per bag (s)"])
+        self.assertEqual(
+            [left.get_ylabel(), right.get_ylabel()],
+            ["Training time (s, log scale)", "Avg. test time per bag (s, log scale)"],
+        )
         self.assertEqual([left.get_xlabel(), right.get_xlabel()], ["fraction of $V$", "$|U|$"])
         self.assertEqual([left.get_yscale(), right.get_yscale()], ["log", "log"])
         self.assertEqual([len(left.containers), len(right.containers)], [3, 3])
