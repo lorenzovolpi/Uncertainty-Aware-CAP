@@ -55,6 +55,10 @@ class TestMethodLatexMacros(unittest.TestCase):
     def test_main_document_defines_the_macros(self):
         self.assertIn(METHOD_LATEX_PREAMBLE, main_tables._results_latex_document([]))
 
+    def test_main_document_box_limits_width_and_height(self):
+        document = main_tables._results_latex_document([("tabular/t.tex", "caption", "tab:t")])
+        self.assertIn("\\begin{adjustbox}{max width=0.8\\textwidth, max totalheight=0.85\\textheight}", document)
+
 
 if __name__ == "__main__":
     unittest.main()

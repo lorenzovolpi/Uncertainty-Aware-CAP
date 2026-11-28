@@ -47,6 +47,9 @@ GRADIENT_TO_WORST = "worst"
 GRADIENT_END = GRADIENT_TO_WORST
 BEST_TO_SIGMA_FACTOR = 1.0
 TABLE_COLUMN_SEP = "6pt"
+# the box of each table in the documents: at most 0.8 of the text width and, so that a long table (e.g. 75 rows)
+# fits one page with its caption, 0.85 of the text height (user's request of 2026-11-28); scaled down, never up
+TABLE_BOX = "max width=0.8\\textwidth, max totalheight=0.85\\textheight"
 
 METRIC_COLOR_STRATEGY = {
     # "acc_err": COLOR_MINMAX,
@@ -1048,7 +1051,7 @@ def _results_latex_document(tables: list[tuple[str, str, str]]) -> str:
                 "\\centering",
                 f"\\caption{{{caption}}}",
                 f"\\label{{{label}}}",
-                "\\begin{adjustbox}{max width=0.8\\textwidth}",
+                f"\\begin{{adjustbox}}{{{TABLE_BOX}}}",
                 f"\\input{{{input_path}}}",
                 "\\end{adjustbox}",
                 "\\end{table}",
