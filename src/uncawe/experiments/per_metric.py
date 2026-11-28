@@ -7,6 +7,10 @@ the tables of the base fitted at its own $\tau_{\text{cal}}$: the bags are predi
 (:func:`bag_runs`) and each metric reads the run of its fit (:func:`metric_run`), with the per-bag columns of the
 selection (:func:`metric_columns`). For every other method there is one run, the one of the method itself, so the
 results are those of the loop before WP-34.
+
+A direct method (``cap.models.direct.CAPDirect``, e.g. ``AC-LSB``, run by E4.4 and E5.5 since 2026-11-28) is fitted
+once per metric and predicts an accuracy range per bag (:func:`direct_run`), as in ``main``'s
+``_evaluate_direct_method``.
 """
 
 from collections.abc import Callable, Hashable, Iterable
@@ -58,6 +62,43 @@ def predict_bags(
     t_test_ave = (time() - started - t_diagnostics) / n_bags
     estim_cts = [np.nan if cts is np.nan else cts.mean(axis=0) for cts in estim_ct_ranges]
     return BagRun(method, estim_ct_ranges, estim_cts, rows, t_test_ave)
+
+
+@dataclass
+class DirectRun:
+    estim_acc_ranges: list
+    estim_accs: list
+    columns: dict[str, list]  # the per-bag columns of the calibrator (empty if the method stores none)
+    t_train: float
+    t_test_ave: float
+
+
+def direct_run(
+    method,
+    acc_fn,
+    validation,
+    validation_posteriors,
+    bags: Callable[[], Iterable[tuple]],
+    n_bags: int,
+    columns: Callable[[object], dict | None],
+) -> DirectRun:
+    """Fit the direct ``method`` for ``acc_fn`` (``switch_and_fit``) and predict the accuracy range of every bag of
+    ``bags()``, with the per-bag columns of ``columns(method)`` after each prediction, timed as in ``main``'s
+    ``_evaluate_direct_method`` (the columns inside the test time)."""
+    started = time()
+    method = method.switch_and_fit(acc_fn, validation, validation_posteriors)
+    t_train = time() - started
+    started = time()
+    ranges, rows = [], []
+    for X, posteriors in bags():
+        ranges.append(method.predict_range(X, posteriors))
+        row = columns(method)
+        if row is not None:
+            rows.append(row)
+    t_test_ave = (time() - started) / n_bags
+    estim_accs = [method.ci_from_accs(acc_range).point_estimate for acc_range in ranges]
+    table = {name: [row[name] for row in rows] for name in rows[0]} if rows else {}
+    return DirectRun(ranges, estim_accs, table, t_train, t_test_ave)
 
 
 def bag_runs(

@@ -12,7 +12,9 @@ error $\text{AE}=|\hat A-A(h,U)|$ (``acc_err``), and, from the interval of the s
 ``main`` ($1-\alpha=0.95$; ``tables/main.py:get_acc_*``), the coverage $\mathbb 1[l\le A\le u]$, the amplitude $u-l$
 and the Winkler score $W=(u-l)+\frac2\alpha\left[(l-A)^++(A-u)^+\right]$; as a diagnostic, the parts $e_1$, $e_2$,
 $e_3$ of the error of the mean table (``uncawe.error_split.split``, with the pool recalls of the pair). A bag whose
-estimate, interval or mean table is not finite (e.g. NUTS produced no draws) is dropped and counted.
+estimate, interval or mean table is not finite (e.g. NUTS produced no draws) is dropped and counted; the direct
+methods (``AC-LSB``, ``E44_AC_METHODS``, since 2026-11-28) store no table: their bags need a finite estimate and
+interval, and have no parts.
 
 Outputs, under ``<OUT_DIR>/uncawe/tables/target_size/``:
 
@@ -53,6 +55,7 @@ from uncawe import error_split as es
 from uncawe.experiments.metrics import acc_from_ct
 from uncawe.experiments.target_size import (
     DOMAIN,
+    E44_AC_METHODS,
     E44_CLASSIFIERS,
     E44_LEVELS,
     E44_METHODS,
@@ -91,6 +94,8 @@ SHORT_LABELS = {
     "BayesCAP-Hf-real-tcal": "BayCAP-Hf",
     "BayCAP-KDEy-h-inst-cb-tcal-keep": "BayCAP-KDEy",
     "BayCAP-KDEy-h-inst-cb-tcal-resel": "BayCAP-KDEy-cb-tcal-resel",
+    # AC-LSB of main, labelled AC as in the main tables (since 2026-11-28)
+    "AC-LSB": "AC",
     # the SQS methods with PACC get the plain labels, the KDEy versions (card WP-36) name their quantifier (user's decision of 2026-11-27, after card WP-36)
     "SQS-H": "SQS-H",
     "SQS-Hbs": "SQS-Hbs",
@@ -153,10 +158,12 @@ def bag_scores(results: pd.DataFrame, pool: dict | None) -> tuple[pd.DataFrame, 
     """Per kept bag, the realised accuracy, AE, $W$, coverage, amplitude and (with ``pool``, which maps (dataset,
     classifier) to its ``d_pool``) the parts $e_1$, $e_2$, $e_3$; and per (method, dataset, size, level, seed) the bags
     stored and dropped."""
+    # the direct methods (AC-LSB, E44_AC_METHODS) store no tables: kept without them, with no error split
+    direct = results["method"].isin(E44_AC_METHODS).to_numpy()
     kept_mask = (
         results["estim_accs"].apply(_finite)
         & results["estim_acc_ranges"].apply(_finite)
-        & results["estim_cts"].apply(_finite)
+        & (results["estim_cts"].apply(_finite) | direct)
     ).to_numpy()
     counts = (
         results.assign(n_dropped=~kept_mask)
@@ -184,7 +191,8 @@ def bag_scores(results: pd.DataFrame, pool: dict | None) -> tuple[pd.DataFrame, 
     for name in PARTS:
         frame[name] = np.nan
     if pool is not None:
-        for (dataset, classifier), index in frame.groupby(["dataset", "classifier"], sort=False).groups.items():
+        with_tables = frame.loc[~frame["method"].isin(E44_AC_METHODS)]
+        for (dataset, classifier), index in with_tables.groupby(["dataset", "classifier"], sort=False).groups.items():
             out = es.split(
                 np.stack(kept.loc[index, "estim_cts"].to_numpy()),
                 np.stack(kept.loc[index, "true_cts"].to_numpy()),

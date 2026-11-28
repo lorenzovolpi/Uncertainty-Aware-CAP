@@ -201,7 +201,8 @@ class TestMethods(unittest.TestCase):
             },
         )
         self.assertEqual(
-            {t.method_name for t in regular}, {"SQS-H", "SQS-Hbs", "PQ", "SQS-H-KDEy", "SQS-Hbs-KDEy", "PQ-KDEy"}
+            {t.method_name for t in regular},
+            {"AC-LSB", "SQS-H", "SQS-Hbs", "PQ", "SQS-H-KDEy", "SQS-Hbs-KDEy", "PQ-KDEy"},
         )
 
     def test_kdey_methods_of_e44_since_wp33(self):
@@ -218,6 +219,8 @@ class TestMethods(unittest.TestCase):
                 "BayesCAP-real-tcal",
                 "BayesCAP-Hf-real-tcal",
                 "BayCAP-KDEy-h-inst-cb-tcal-keep",
+                # AC (AC-LSB) since 2026-11-28
+                "AC-LSB",
                 # the KDEy versions of card WP-36, each after its PACC version, back since 2026-11-28
                 "SQS-H",
                 "SQS-H-KDEy",

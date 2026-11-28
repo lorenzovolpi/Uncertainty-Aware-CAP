@@ -12,7 +12,9 @@ input and a fixed $\hat C$), both with the realised pushforward, built as in ``m
 **E4.4 (WP-28).** The methods ``E44_METHODS``: ``BayesCAP-Hf-real``, the BayCAP-KDEy methods, since WP-34 the methods
 with $\tau$ selected inside the fit (``E44_TCAL_METHODS``: ``BayesCAP-tcal`` and ``BayesCAP-real-tcal`` since
 2026-11-28, ``BayesCAP-Hf-real-tcal``, ``BayCAP-KDEy-h-inst-cb-tcal-keep``; ``methods/tcal.py``, on
-calibration bags of $|U|$ instances from half of the $V$ of the task, $\tau=1$ where it cannot be split), and ``SQS-H``,
+calibration bags of $|U|$ instances from half of the $V$ of the task, $\tau=1$ where it cannot be split), since
+2026-11-28 ``AC-LSB`` (AC, ``E44_AC_METHODS``: a direct method, fitted per metric on the $V$ of the task, vanilla
+accuracy only, NaN for the other metrics, no contingency tables), and ``SQS-H``,
 ``SQS-Hbs``, ``PQ`` (SQS-S), their versions with KDEy as quantifier (card WP-36: ``SQS-H-KDEy``, ``SQS-Hbs-KDEy``,
 ``PQ-KDEy``; dropped on 2026-11-27, back since 2026-11-28) and ``SQS-B``, built as in ``main`` except that the SQS methods draw bags of ``sample_size``
 $=|U|$ instances from $V$ (``make_method``). The BayCAP-KDEy methods are ``BayCAP-KDEy-h-inst`` and
@@ -62,7 +64,7 @@ that exists is skipped. ``--counts`` writes ``<OUT_DIR>/uncawe/tables/target_siz
 ``v_counts_e44b.csv``, on the levels of E4.4b).
 
 As in ``main``, the methods that sample with NumPyro (``BAYES_POOL_METHODS``) run in one pool with ``BAYES_N_JOBS``
-workers and ``BAYES_ENV``, the others (``SQS-H``, ``SQS-Hbs``, ``PQ`` and their KDEy versions) in a pool with ``N_JOBS`` of ``cap.env`` and
+workers and ``BAYES_ENV``, the others (``AC-LSB``, ``SQS-H``, ``SQS-Hbs``, ``PQ`` and their KDEy versions) in a pool with ``N_JOBS`` of ``cap.env`` and
 ``THREAD_LIMITS``; the caches of JAX are cleared after each task.
 """
 
@@ -85,12 +87,15 @@ import numpy as np
 import pandas as pd
 import quapy as qp
 from cap import env as capenv
+from cap.models.direct import CAPDirect
 from cap.utils.commons import contingency_table, get_shift
 from quapy.data import LabelledCollection
 
 from uncawe import env
 from uncawe.experiments.execution import ExperimentOutcome, run_tasks, shutdown_parallel_workers
+from uncawe.experiments.main import calibration_columns
 from uncawe.experiments.methods import (
+    AC_LSB_METHOD,
     BAYES_ENV,
     BAYES_N_JOBS,
     BAYES_POOL_METHODS,
@@ -100,6 +105,7 @@ from uncawe.experiments.methods import (
     SQS_KDEY_VARIANTS,
     TCAL_VARIANTS,
     THREAD_LIMITS,
+    ac_lsb_method,
     baycap_method,
     kdey_method,
     sqs_b,
@@ -108,7 +114,7 @@ from uncawe.experiments.methods import (
     tcal_method,
 )
 from uncawe.experiments.metrics import gen_acc_measure, get_acc_names
-from uncawe.experiments.per_metric import bag_runs, metric_columns, metric_run, prepare
+from uncawe.experiments.per_metric import bag_runs, direct_run, metric_columns, metric_run, prepare
 from uncawe.experiments.records import EvaluationContext, build_result_frame
 from uncawe.methods.baycap import BayCAP
 from uncawe.methods.baycap_quantifier import QuantifierBayCAP
@@ -143,10 +149,14 @@ E44_DROPPED_TCAL_METHODS = ("BayCAP-KDEy-h-inst-cb-tcal-resel",)
 # 2026-11-27 before any of their cells was run, back since 2026-11-28 (user's decision; cap-ml 1dcd121 makes
 # SQS-Hbs-KDEy and PQ-KDEy much faster with the same results)
 E44_SQS_KDEY_METHODS = ("SQS-H-KDEy", "SQS-Hbs-KDEy", "PQ-KDEy")
+# AC (AC-LSB of main, E8.3) since 2026-11-28 (user's decision): label-shift binning selected on the V of the task,
+# vanilla accuracy only (NaN for the other metrics, as in main); in the pool of the regular methods
+E44_AC_METHODS = (AC_LSB_METHOD,)
 E44_METHODS = (
     "BayesCAP-Hf-real",
     *E44_KDEY_METHODS,
     *E44_TCAL_METHODS,
+    *E44_AC_METHODS,
     "SQS-H",
     "SQS-H-KDEy",
     "SQS-Hbs",
@@ -388,6 +398,8 @@ def make_method(method_name: str, size: int = SAMPLE_SIZE):
         return baycap_method(acc, method_name)
     if method_name in ("BayCAP-KDEy-mlp-real", *E44_KDEY_METHODS):
         return kdey_method(acc, method_name)
+    if method_name == AC_LSB_METHOD:
+        return ac_lsb_method()
     if method_name in TCAL_VARIANTS:
         # WP-34: the calibration bags have the size of the target bags (user's decision of 2026-11-25)
         return tcal_method(acc, method_name, cal_bag_size=size)
@@ -461,24 +473,6 @@ def _run_task(task: Task) -> list[ExperimentOutcome]:
         val_prev=get_plain_prev(validation.prevalence()),
     )
 
-    try:
-        method = prepare(make_method(task.method_name, task.size), p.d_info.name)
-        started = time()
-        method = method.fit(validation, validation_posteriors)
-        t_train = time() - started
-
-        # as in main: the time of the NUTS diagnostics and posterior summaries is left out of the test time; the
-        # methods of WP-34 predict once per deployed fit (experiments/per_metric.py)
-        runs = bag_runs(
-            method,
-            lambda: ((dataset.U.X[bag.index], pool_posteriors[bag.index]) for bag in bags),
-            context.size,
-            _bag_diagnostics,
-        )
-    except Exception as error:
-        print_exception(error)
-        return [EXP.ERROR(error, p, "ct", task.method_name, experiment=task.folder)]
-
     size = context.size
     static_columns = {
         "bag_size": [task.size] * size,
@@ -494,6 +488,30 @@ def _run_task(task: Task) -> list[ExperimentOutcome]:
         "config_hash": [config_hash(task.n_bags)] * size,
         "schema_version": [SCHEMA_VERSION] * size,
     }
+    bag_data = lambda: ((dataset.U.X[bag.index], pool_posteriors[bag.index]) for bag in bags)  # noqa: E731
+
+    try:
+        method = prepare(make_method(task.method_name, task.size), p.d_info.name)
+        if isinstance(method, CAPDirect):
+            # AC-LSB (since 2026-11-28): fitted per metric, as in main
+            return _direct_results(
+                p, task, method, validation, validation_posteriors, bag_data, context, static_columns
+            )
+        started = time()
+        method = method.fit(validation, validation_posteriors)
+        t_train = time() - started
+
+        # as in main: the time of the NUTS diagnostics and posterior summaries is left out of the test time; the
+        # methods of WP-34 predict once per deployed fit (experiments/per_metric.py)
+        runs = bag_runs(
+            method,
+            bag_data,
+            context.size,
+            _bag_diagnostics,
+        )
+    except Exception as error:
+        print_exception(error)
+        return [EXP.ERROR(error, p, "ct", task.method_name, experiment=task.folder)]
 
     results = []
     for acc_name, acc_fn in gen_acc_measure(n_classes > 2):
@@ -523,6 +541,49 @@ def _run_task(task: Task) -> list[ExperimentOutcome]:
                 task.method_name,
                 df=frame,
                 t_train=t_train,
+                t_test_ave=run.t_test_ave,
+                experiment=task.folder,
+            )
+        )
+    return results
+
+
+def _direct_results(
+    p: PretrainInfo, task: Task, method, validation, validation_posteriors, bags, context, static_columns: dict
+) -> list[ExperimentOutcome]:
+    """The results of a direct method (``CAPDirect``, ``AC-LSB``) on the bags of ``bags()``: per metric, the method
+    fitted on the $V$ of ``task`` for the metric and its accuracy range on every bag, with the per-bag columns of its
+    calibrator (``main.calibration_columns``), as in ``main``'s ``_evaluate_direct_method``; no contingency tables."""
+    results = []
+    for acc_name, acc_fn in gen_acc_measure(int(p.d_info.n_classes) > 2):
+        if os.path.exists(_result_path(p, task, acc_name)):
+            results.append(EXP.EXISTS(p, acc_name, task.method_name, experiment=task.folder))
+            continue
+        try:
+            run = direct_run(method, acc_fn, validation, validation_posteriors, bags, context.size, calibration_columns)
+        except Exception as error:
+            print_exception(error)
+            results.append(EXP.ERROR(error, p, acc_name, task.method_name, experiment=task.folder))
+            continue
+        frame = build_result_frame(
+            context,
+            method_name=task.method_name,
+            acc_name=acc_name,
+            acc_fn=acc_fn,
+            estim_acc_ranges=run.estim_acc_ranges,
+            estim_accs=run.estim_accs,
+            estim_cts=[None] * context.size,
+            t_train=run.t_train,
+            t_test_ave=run.t_test_ave,
+            extra_columns=run.columns | static_columns,
+        )
+        results.append(
+            EXP.SUCCESS(
+                p,
+                acc_name,
+                task.method_name,
+                df=frame,
+                t_train=run.t_train,
                 t_test_ave=run.t_test_ave,
                 experiment=task.folder,
             )

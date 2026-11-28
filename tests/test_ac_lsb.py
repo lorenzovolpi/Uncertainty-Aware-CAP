@@ -324,3 +324,99 @@ class TablesTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def _direct_kwargs(module: str, call):
+    """The keyword arguments of build_result_frame per metric, for one run of the direct-method path of ``module``
+    (``call`` runs it)."""
+    with (
+        patch(f"uncawe.experiments.{module}.os.path.exists", return_value=False),
+        patch(f"uncawe.experiments.{module}.build_result_frame", return_value=Mock()) as build,
+    ):
+        call()
+    return {c.kwargs["acc_name"]: c.kwargs for c in build.call_args_list}
+
+
+class E44E55Test(unittest.TestCase):
+    """AC (AC-LSB) in E4.4 and E5.5 since 2026-11-28 (user's decision): the direct-method path of each experiment gives
+    the estimates, ranges and calibration columns of main's on the same bags, plus the static columns."""
+
+    def _compare(self, by_acc, static):
+        expected, _ = _evaluate(AC_LSB_METHOD, AC(calibrator=LSBinning()), 3)
+        self.assertEqual(set(by_acc), set(expected))
+        for acc_name, kwargs in by_acc.items():
+            np.testing.assert_array_equal(kwargs["estim_accs"], expected[acc_name]["estim_accs"])
+            for got, want in zip(kwargs["estim_acc_ranges"], expected[acc_name]["estim_acc_ranges"]):
+                np.testing.assert_array_equal(got, want)
+            self.assertEqual(kwargs["estim_cts"], [None, None])
+            columns = expected[acc_name]["extra_columns"] or {}
+            self.assertEqual(kwargs["extra_columns"], columns | static)
+        self.assertEqual(set(by_acc["vanilla_accuracy"]["extra_columns"]) - set(static), LSB_COLUMNS)
+
+    def test_e55(self):
+        from uncawe.experiments import binform
+
+        pretrain, dataset, context, val, val_post = _setup(3)
+        bags = lambda: zip((s.X for s in dataset.test_prot()), dataset.test_prot_posteriors)  # noqa: E731
+        static = {"bag_size": [200, 200], "distribution": ["centre", "centre"]}
+        by_acc = _direct_kwargs(
+            "binform",
+            lambda: binform._prior_direct_results(
+                pretrain, AC_LSB_METHOD, AC(calibrator=LSBinning()), val, val_post, bags, context, str, static
+            ),
+        )
+        self.assertEqual(binform.E55_METHODS[AC_LSB_METHOD], (AC_LSB_METHOD, None))
+        self._compare(by_acc, static)
+
+    def test_e44(self):
+        from uncawe.experiments import target_size as ts
+
+        pretrain, dataset, context, val, val_post = _setup(3)
+        bags = lambda: zip((s.X for s in dataset.test_prot()), dataset.test_prot_posteriors)  # noqa: E731
+        static = {"bag_size": [200, 200], "v_level": ["full", "full"]}
+        task = ts.Task("i", AC_LSB_METHOD, 200, "full", 0, 2)
+        with patch.object(ts, "_result_path", return_value="result.parquet"):
+            by_acc = _direct_kwargs(
+                "target_size",
+                lambda: ts._direct_results(
+                    pretrain, task, AC(calibrator=LSBinning()), val, val_post, bags, context, static
+                ),
+            )
+        self.assertIsInstance(ts.make_method(AC_LSB_METHOD, 200), AC)
+        self.assertIsInstance(ts.make_method(AC_LSB_METHOD, 200).calibrator, LSBinning)
+        self._compare(by_acc, static)
+
+    def test_e44_scores_keep_ac_bags_without_tables(self):
+        from uncawe.tables import target_size_scores as scores
+
+        true = np.array([[0.4, 0.1], [0.1, 0.4]])
+        row = {
+            "dataset": "toy",
+            "classifier": "LR",
+            "n_classes": 2,
+            "bag_size": 1000,
+            "v_level": "full",
+            "v_fraction": 1.0,
+            "v_seed": 0,
+            "v_size": 100,
+            "v_class_counts": [50, 50],
+            "prevalence_kind": "uniform",
+            "bag_index": 0,
+            "config_hash": "h",
+            "true_cts": true,
+            "estim_accs": 0.79,
+            "acc_err": 0.01,
+        }
+        pmf = poisson_binomial_pmf(np.full(1000, 0.8))
+        results = pd.DataFrame(
+            [
+                row | {"method": AC_LSB_METHOD, "estim_cts": None, "estim_acc_ranges": pmf},
+                row | {"method": "SQS-H", "estim_cts": true, "estim_acc_ranges": np.linspace(0.7, 0.9, 50)},
+            ]
+        )
+        bags, _ = scores.bag_scores(results, {("toy", "LR"): {"d_pool": np.array([0.8, 0.8])}})
+        self.assertEqual(list(bags["method"]), [AC_LSB_METHOD, "SQS-H"])
+        ac = bags.loc[bags["method"] == AC_LSB_METHOD].iloc[0]
+        self.assertTrue(np.isfinite(ac["amplitude"]) and ac["coverage"] == 1)
+        self.assertTrue(np.isnan(ac[["e1", "e2", "e3"]].to_numpy(dtype=float)).all())
+        self.assertTrue(np.isfinite(bags.loc[bags["method"] == "SQS-H", ["e1", "e2", "e3"]].to_numpy()).all())

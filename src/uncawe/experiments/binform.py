@@ -82,6 +82,7 @@ import pandas as pd
 import quapy as qp
 from cap import env as capenv
 from cap.models.confidence import ACC_BayesCAP
+from cap.models.direct import CAPDirect
 from cap.utils.commons import contingency_table, get_shift
 from quapy.data import LabelledCollection
 
@@ -94,7 +95,9 @@ from uncawe.experiments.execution import (
 from uncawe.experiments.execution import (
     save_experiment_results as save_outcomes,
 )
+from uncawe.experiments.main import calibration_columns
 from uncawe.experiments.methods import (
+    AC_LSB_METHOD,
     BAYCAP_OPTIONS,
     BAYCAP_VARIANTS,
     BAYES_ENV,
@@ -111,7 +114,7 @@ from uncawe.experiments.methods import (
     tcal_method,
 )
 from uncawe.experiments.metrics import gen_acc_measure, get_acc_names
-from uncawe.experiments.per_metric import bag_runs, metric_columns, metric_run, prepare
+from uncawe.experiments.per_metric import bag_runs, direct_run, metric_columns, metric_run, prepare
 from uncawe.experiments.records import EvaluationContext, build_result_frame
 from uncawe.methods.baycap import BayCAP
 from uncawe.pretrain.data import PreTrainedClassifier, PretrainInfo, load_info_paths
@@ -177,6 +180,9 @@ E55_PRIOR_BASES = ("BayesCAP-Hf-real", *E55_KDEY_BASES, SQS_B)
 # makes SQS-Hbs-KDEy and PQ-KDEy much faster with the same results)
 E55_SQS_KDEY_REFERENCES = ("SQS-H-KDEy", "SQS-Hbs-KDEy", "PQ-KDEy")
 E55_REFERENCES = ("SQS-H", "SQS-Hbs", "PQ", *E55_SQS_KDEY_REFERENCES)
+# AC (AC-LSB of main, E8.3) since 2026-11-28 (user's decision), a method without a prior; vanilla accuracy only (NaN
+# for the other metrics, as in main); apart from E55_REFERENCES, so that the tables and plots of E5.5 do not read it
+E55_AC_REFERENCES = (AC_LSB_METHOD,)
 # WP-34 (user's decision of 2026-11-25): the two methods with tau selected inside the fit, with each prior on pi^Q and
 # tau selected under that prior (the calibration bags stay UPP); apart from E55_PRIOR_BASES; the tables of E5.5 read
 # two of them since 2026-11-28 (E55_TABLE_TCAL_BASES); since 2026-11-28 (user's decision) also BayesCAP-tcal
@@ -196,6 +202,7 @@ E55_METHODS = (
     {f"{base}_{prior}": (base, prior) for base in E55_PRIOR_BASES for prior in E55_PRIORS}
     | {f"{base}_{prior}": (base, prior) for base in E55_TCAL_BASES for prior in E55_PRIORS}
     | {name: (name, None) for name in E55_REFERENCES}
+    | {name: (name, None) for name in E55_AC_REFERENCES}
 )
 _E55_PREVS_STREAMS = {"centre": 4, "edge": 5}
 
@@ -575,8 +582,20 @@ def _prior_task(
         val_prev=get_plain_prev(val_prev_raw),
     )
 
+    static = {
+        "bag_size": [size] * context.size,
+        "requested_prev": [prev.tolist() for prev in requested_prevs],
+    }
+    static |= {name: [value] * context.size for name, value in static_columns.items()}
+    bags = lambda: ((sample.collection.X, sample.posteriors) for sample in test_samples)  # noqa: E731
+
     try:
         method = prepare(build_method(), p.d_info.name)
+        if isinstance(method, CAPDirect):
+            # AC-LSB of E5.5 (since 2026-11-28): fitted per metric, as in main
+            return _prior_direct_results(
+                p, method_name, method, validation, validation_posteriors, bags, context, result_path, static
+            )
         started = time()
         method = method.fit(validation, validation_posteriors)
         t_train = time() - started
@@ -585,19 +604,13 @@ def _prior_task(
         # methods of WP-34 predict once per deployed fit (experiments/per_metric.py)
         runs = bag_runs(
             method,
-            lambda: ((sample.collection.X, sample.posteriors) for sample in test_samples),
+            bags,
             context.size,
             _bag_diagnostics,
         )
     except Exception as error:
         print_exception(error)
         return [EXP.ERROR(error, p, "ct", method_name)]
-
-    static = {
-        "bag_size": [size] * context.size,
-        "requested_prev": [prev.tolist() for prev in requested_prevs],
-    }
-    static |= {name: [value] * context.size for name, value in static_columns.items()}
 
     results = []
     for acc_name, acc_fn in gen_acc_measure(n_classes > 2):
@@ -622,6 +635,47 @@ def _prior_task(
             extra_columns=extra_columns,
         )
         results.append(EXP.SUCCESS(p, acc_name, method_name, df=frame, t_train=t_train, t_test_ave=run.t_test_ave))
+    return results
+
+
+def _prior_direct_results(
+    p: PretrainInfo,
+    method_name: str,
+    method,
+    validation,
+    validation_posteriors,
+    bags,
+    context: EvaluationContext,
+    result_path,
+    static: dict,
+) -> list[ExperimentOutcome]:
+    """The results of a direct method (``CAPDirect``, ``AC-LSB`` of E5.5) on the bags of ``bags()``: per metric, the
+    method fitted for the metric and its accuracy range on every bag, with the per-bag columns of its calibrator
+    (``main.calibration_columns``), as in ``main``'s ``_evaluate_direct_method``; no contingency tables."""
+    results = []
+    for acc_name, acc_fn in gen_acc_measure(p.d_info.n_classes > 2):
+        if os.path.exists(result_path(acc_name)):
+            results.append(EXP.EXISTS(p, acc_name, method_name))
+            continue
+        try:
+            run = direct_run(method, acc_fn, validation, validation_posteriors, bags, context.size, calibration_columns)
+        except Exception as error:
+            print_exception(error)
+            results.append(EXP.ERROR(error, p, acc_name, method_name))
+            continue
+        frame = build_result_frame(
+            context,
+            method_name=method_name,
+            acc_name=acc_name,
+            acc_fn=acc_fn,
+            estim_acc_ranges=run.estim_acc_ranges,
+            estim_accs=run.estim_accs,
+            estim_cts=[None] * context.size,
+            t_train=run.t_train,
+            t_test_ave=run.t_test_ave,
+            extra_columns=run.columns | static,
+        )
+        results.append(EXP.SUCCESS(p, acc_name, method_name, df=frame, t_train=run.t_train, t_test_ave=run.t_test_ave))
     return results
 
 
@@ -915,7 +969,7 @@ def _e55_task(info_path: str, method_name: str, distribution: str) -> list[Exper
 def _e55_method_order(method_name: str) -> int:
     """BayCAP-Hf, BayCAP-KDEy and SQS-B, then the methods of WP-34, then the methods without a prior."""
     base = E55_METHODS[method_name][0]
-    return (*E55_PRIOR_BASES, *E55_TCAL_BASES, *E55_REFERENCES).index(base)
+    return (*E55_PRIOR_BASES, *E55_TCAL_BASES, *E55_REFERENCES, *E55_AC_REFERENCES).index(base)
 
 
 # the stored results whose timings estimate the cost of a task of E5.5: those of main, metric vanilla accuracy

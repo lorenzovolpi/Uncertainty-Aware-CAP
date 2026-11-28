@@ -118,8 +118,10 @@ class MethodsTest(unittest.TestCase):
         ]
         # the references, with PACC and, since 2026-11-28 again (dropped on 2026-11-27), with KDEy (card WP-36)
         references = ["SQS-H", "SQS-Hbs", "PQ", "SQS-H-KDEy", "SQS-Hbs-KDEy", "PQ-KDEy"]
-        self.assertEqual(list(binform.E55_METHODS), [*expected, *tcal, *references])
-        self.assertTrue(all(binform.E55_METHODS[name][1] is None for name in references))
+        # AC (AC-LSB) since 2026-11-28 (user's decision), apart from the references read by the tables
+        self.assertEqual(list(binform.E55_METHODS), [*expected, *tcal, *references, "AC-LSB"])
+        self.assertTrue(all(binform.E55_METHODS[name][1] is None for name in [*references, "AC-LSB"]))
+        self.assertNotIn("AC-LSB", binform.E55_REFERENCES)
 
     def test_methods_with_a_prior_are_those_of_main_with_the_prior(self):
         for name, (base, kind) in binform.E55_METHODS.items():
@@ -261,7 +263,11 @@ class TaskTest(unittest.TestCase):
             self.assertEqual(
                 len(tasks),
                 2
-                * ((len(binform.E55_PRIOR_BASES) + len(binform.E55_TCAL_BASES)) * 2 + len(binform.E55_REFERENCES))
+                * (
+                    (len(binform.E55_PRIOR_BASES) + len(binform.E55_TCAL_BASES)) * 2
+                    + len(binform.E55_REFERENCES)
+                    + len(binform.E55_AC_REFERENCES)
+                )
                 * 2,
             )
             for distribution in binform.E55_DISTRIBUTIONS:

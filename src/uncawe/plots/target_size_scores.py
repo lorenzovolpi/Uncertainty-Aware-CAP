@@ -64,6 +64,8 @@ METHOD_COLORS = {
     "BayesCAP-Hf-real-tcal": "#17becf",
     "BayCAP-KDEy-h-inst-cb-tcal-keep": "#bcbd22",
     "BayCAP-KDEy-h-inst-cb-tcal-resel": "#dbdb8d",
+    # AC-LSB (label AC) since 2026-11-28, with its colour of plots/common.py
+    "AC-LSB": "#E6550D",
     # the SQS methods with PACC keep their colours, the KDEy versions (card WP-36) get lighter ones (user's decision of 2026-11-27, after card WP-36)
     "SQS-H": "#2ca02c",
     "SQS-Hbs": "#ff7f0e",

@@ -523,6 +523,13 @@ def placement_method(acc, name: str) -> BayCAP | BayCAPKDEy:
     return logloss_method(acc, base, temperature=tau, tempering=tempering)
 
 
+def ac_lsb_method() -> AC:
+    """AC-LSB of ``main`` (E8.3), also run by E4.4 and E5.5 since 2026-11-28: AC with cap-ml's label-shift binning,
+    for vanilla accuracy (NaN for the other metrics)."""
+    acc_name, _ = next(gen_acc_measure(True))
+    return AC(acc_name, calibrator=LSBinning(), confidence_level=CONFIDENCE_LEVEL)
+
+
 def gen_methods() -> Iterator[tuple[str, CAPWithConfidence]]:
     acc_name, acc = next(gen_acc_measure(True))
     yield "DoC", BootstrapDirectCAP(DoC(acc), num_samples=BOOTSTRAP_ITERS)
@@ -536,7 +543,7 @@ def gen_methods() -> Iterator[tuple[str, CAPWithConfidence]]:
     yield "O-LEAP", BootstrapCTCAP(O_LEAP(acc, kdey()), num_samples=BOOTSTRAP_ITERS)
     yield "L-CBPE", CBPE(acc_name, calib_method="lascal")
     yield AC_METHOD, AC(acc_name, confidence_level=CONFIDENCE_LEVEL)
-    yield AC_LSB_METHOD, AC(acc_name, calibrator=LSBinning(), confidence_level=CONFIDENCE_LEVEL)
+    yield AC_LSB_METHOD, ac_lsb_method()
     yield L_CBPE_LSB_METHOD, CBPE(acc_name, calib_method="lsb")
     # SQS-H as in the paper (one estimate of the target prevalence) and with a bootstrap of the prevalence (one bag per
     # bootstrap estimate; the method called RQBS until 2026-11-10), cap-ml's RQBS with bootstrap=False and True (FIX-2)
