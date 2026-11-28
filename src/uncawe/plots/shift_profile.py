@@ -28,8 +28,9 @@ Figures (``--figures``):
   the range of $K$ present and the number of datasets); the bars remove the dataset levels within each group.
 
 Each figure is written as png (and svg unless ``--no-svg``, pdf unless ``--no-pdf``) with a CSV of the plotted values
-and bar ends, to ``<OUT_DIR>/uncawe/plots/main/shift_profile/``. Method names are the labels of the main tables with
-the LaTeX macros resolved (``plots/common.py:method_table_label``).
+and bar ends, to ``<OUT_DIR>/uncawe/plots/main/shift_profile/``. Method names are the plot labels of
+``plots/common.py:METHOD_PLOT_LABELS`` (``method_plot_label``) since 2026-11-28 (user's decision), as in every figure of
+the paper; before, the labels of the main tables with the LaTeX macros resolved (``method_table_label``).
 """
 
 import os
@@ -51,7 +52,7 @@ from uncawe.plots.common import (
     METHOD_COLORS,
     dataset_bars,
     font_size,
-    method_table_label,
+    method_plot_label,
     plot_dir,
     safe_name,
 )
@@ -195,7 +196,7 @@ def plot_profile(rows: list[tuple[str, pd.DataFrame]], methods: list[str], n_bin
                     elinewidth=0.9,
                     capsize=2.5,
                     capthick=0.9,
-                    label=method_table_label(method),
+                    label=method_plot_label(method),
                 )
                 values.extend(
                     {

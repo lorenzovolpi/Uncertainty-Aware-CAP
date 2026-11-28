@@ -132,6 +132,22 @@ class TestManifest(unittest.TestCase):
         colours = [METHOD_COLORS[method].upper() for method in amplitude_vs_coverage.PLOT_METHODS]
         self.assertEqual(len(set(colours)), len(colours))
 
+    def test_figures_use_the_plot_labels_of_common(self):
+        # user's decision of 2026-11-28: the naming of plots/common.py:METHOD_PLOT_LABELS in every figure of the paper
+        import matplotlib.pyplot as plt
+
+        from uncawe.plots import shift_profile, target_size_scores
+        from uncawe.plots.common import method_plot_label
+
+        methods = ["AC-LSB", "SQS-Hbs", "BayesCAP-Hf-real-tcal", "BayCAP-KDEy-h-inst-cb-tcal-keep"]
+        fig = plt.figure()
+        target_size_scores._legend(fig, methods, 1)
+        labels = [t.get_text() for t in fig.legends[0].get_texts()]
+        plt.close(fig)
+        self.assertEqual(labels, [method_plot_label(m) for m in methods])
+        self.assertIn("BayCAP-ACC$^{(\\mathrm{hier})}$", labels)
+        self.assertIs(shift_profile.method_plot_label, method_plot_label)
+
     def test_target_size_times_are_in_the_paper_set(self):
         # user's decision of 2026-11-28
         from uncawe.plots import target_size_scores

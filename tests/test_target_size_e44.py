@@ -633,9 +633,7 @@ class TestScores(unittest.TestCase):
         methods = sorted(set(self.out["pairs"]["method"]))
         fig = plots.plot_scores(self.out["pairs"], "a", exclude=methods[:1])
         self.assertEqual(len(fig.axes[0].containers), len(methods) - 1)
-        self.assertNotIn(
-            plots.SHORT_LABELS.get(methods[0], methods[0]), [t.get_text() for t in fig.legends[0].get_texts()]
-        )
+        self.assertNotIn(plots.method_plot_label(methods[0]), [t.get_text() for t in fig.legends[0].get_texts()])
         plt.close(fig)
         self.assertEqual(plots.parse_args(["--exclude-methods", "SQS-B"]).exclude_methods, ["SQS-B"])
         # the KDEy versions are left out by default since 2026-11-28 (on 2026-11-26 the SQS methods with PACC were, on

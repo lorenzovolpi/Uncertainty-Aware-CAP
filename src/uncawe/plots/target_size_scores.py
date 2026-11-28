@@ -58,8 +58,8 @@ from matplotlib.lines import Line2D
 
 from uncawe import env
 from uncawe.experiments.target_size import E44_LEVELS, E44_METHODS, EXPERIMENT
-from uncawe.plots.common import METHOD_COLORS, dataset_bars, font_size
-from uncawe.tables.target_size_scores import CHECK_DATASET, SHORT_LABELS, compute, load_results, part_rows
+from uncawe.plots.common import METHOD_COLORS, dataset_bars, font_size, method_plot_label
+from uncawe.tables.target_size_scores import CHECK_DATASET, compute, load_results, part_rows
 
 FIGURES = {"u-scores": "a", "v-scores": "b", "times": None}
 # on 2026-11-26 the SQS methods with PACC were left out by default, in favour of their KDEy versions (card WP-36); on
@@ -234,8 +234,9 @@ def _draw_panel(ax, rows: pd.DataFrame, methods: list[str], panel: tuple, part: 
 
 
 def _legend(fig, methods: list[str], n_rows: int) -> None:
+    # the plot labels of plots/common.py since 2026-11-28 (user's decision); before, tables/target_size_scores.py:SHORT_LABELS
     handles = [
-        Line2D([], [], color=METHOD_COLORS.get(m, "black"), marker="o", markersize=3.5, label=SHORT_LABELS.get(m, m))
+        Line2D([], [], color=METHOD_COLORS.get(m, "black"), marker="o", markersize=3.5, label=method_plot_label(m))
         for m in methods
     ]
     fig.legend(handles=handles, loc="lower center", ncol=len(handles), fontsize=font_size(8), frameon=False)

@@ -2,6 +2,8 @@
 
 This document lists the tables and figures that the extended version of the paper shows (user's decision of 2026-11-24). The list itself is `src/uncawe/paper.py:ARTEFACTS`, with the command that produces each artefact in `COMMANDS`; this document describes it and must be kept in sync with it.
 
+**Labels.** Every figure names the methods with the plot labels of `plots/common.py:METHOD_PLOT_LABELS` (user's decision of 2026-11-28; the shift profile used the labels of the tables and the E4.4 figures their own until then).
+
 **Colours.** A method has the same colour in every figure (user's decision of 2026-11-28; `plots/common.py:METHOD_COLORS`, `docs/work_plan.md` §V.5): AC `#0072B2`, SQS-H$_{\mathrm{bs}}$ `#B279A2`, BayCAP-Hf `#E45756`, BayCAP-KDEy `#54A24B`, and in the coverage vs amplitude figure also DoC `#BCBD22`, QuAcc `#72B7B2`, LEAP `#00441B`, SQS-H `#6B3D9A`, SQS-S `#E7298A`, BayCAP-pop `#B35A00`, BayCAP-sample `#5C4033`.
 
 **Rule.** When a change touches the code of any artefact below (methods shown, labels and macros, colours, layout), all the artefacts are regenerated together and collected again, so that the paper never mixes outputs of different versions of the code.
