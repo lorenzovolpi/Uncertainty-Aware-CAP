@@ -7,7 +7,7 @@ default ``PAPER_SAMPLES``, the three of the paper; user's decision of 2026-11-28
 ``<OUT_DIR>/uncawe/plots/predist/<dataset>/``, with the names the experiment gives them. Every score is against the
 realised table of the test bag.
 
-Layout (user's decisions of 2026-11-29): no figure title; panel titles L1, Hellinger, Jensen-Shannon; under each
+Layout (user's decisions of 2026-11-29): no figure title; larger fonts (``*_FONTSIZE``), the vertex labels off the triangle (``VERTEX_LABELS``); panel titles L1, Hellinger, Jensen-Shannon; under each
 panel AE, W, C (coverage of the bag, 0 or 1) and A (amplitude); legend ``LEGEND_LABELS``; the fill of the two target
 markers half transparent.
 """
@@ -48,6 +48,17 @@ LEGEND_LABELS = {
 }
 # opacity of the fill of the two target markers, so that both show where they overlap (outlines opaque)
 TARGET_FILL_ALPHA = 0.5
+# font sizes (user's decision of 2026-11-29)
+TITLE_FONTSIZE = 17
+VERTEX_FONTSIZE = 16
+SCORE_FONTSIZE = 14
+LEGEND_FONTSIZE = 14
+# the vertex labels, each just off its vertex and anchored away from the triangle: offset, alignment
+VERTEX_LABELS = (
+    (r"$p_0$", (-0.025, -0.02), "right", "top"),
+    (r"$p_1$", (0.025, -0.02), "left", "top"),
+    (r"$p_2$", (0.0, 0.03), "center", "bottom"),
+)
 
 
 def _safe_name(name: str) -> str:
@@ -144,23 +155,21 @@ def _draw_simplex_panel(
         label=LEGEND_LABELS["pred test"],
         zorder=6,
     )
-    labels = [r"$p_0$", r"$p_1$", r"$p_2$"]
-    offsets = [(-0.04, -0.04), (0.025, -0.04), (0.0, 0.035)]
-    for xy, label, offset in zip(triangle, labels, offsets):
-        ax.text(xy[0] + offset[0], xy[1] + offset[1], label, fontsize=11)
+    for xy, (label, offset, ha, va) in zip(triangle, VERTEX_LABELS):
+        ax.text(xy[0] + offset[0], xy[1] + offset[1], label, fontsize=VERTEX_FONTSIZE, ha=ha, va=va)
 
-    ax.set_title(DISTANCE_TITLES.get(str(distance), str(distance)), fontsize=12, pad=16)
+    ax.set_title(DISTANCE_TITLES.get(str(distance), str(distance)), fontsize=TITLE_FONTSIZE, pad=16)
     ax.set_aspect("equal")
     ax.set_xlim(-0.08, 1.08)
     ax.set_ylim(-0.08, np.sqrt(3) / 2 + 0.08)
     ax.text(
         0.5,
-        -0.11,
+        -0.08,
         f"AE={acc_abs_error:.3f}   W={ci_winkler:.3f}   C={ci_coverage:.0f}   A={ci_amplitude:.3f}",
         transform=ax.transAxes,
         ha="center",
         va="top",
-        fontsize=10,
+        fontsize=SCORE_FONTSIZE,
     )
     ax.axis("off")
 
@@ -223,9 +232,9 @@ def plot_grouped_sample(
             row["ci_winkler"],
         )
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc="lower center", ncol=4, frameon=False, fontsize=10, markerscale=1.3)
+    fig.legend(handles, labels, loc="lower center", ncol=4, frameon=False, fontsize=LEGEND_FONTSIZE, markerscale=1.3)
     fig.tight_layout()
-    fig.subplots_adjust(bottom=0.20, top=0.92)
+    fig.subplots_adjust(bottom=0.27, top=0.86)
     stem = _plot_stem(dataset, classifier, acc_name, sample_id, method_name)
     for fmt in formats:
         fig.savefig(f"{stem}.{fmt}", **({"dpi": 180} if fmt == "png" else {}))
