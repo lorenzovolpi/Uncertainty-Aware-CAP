@@ -63,6 +63,9 @@ FIGURES = ("by_k", "pooled")
 # the pooled figure is the default since 2026-11-25 (user's decision); before, both
 DEFAULT_FIGURES = ("pooled",)
 METRICS = (("acc_err", "AE"), ("winkler", "W"))
+# the vertical axis labels (user's decision of 2026-11-28; before, the group and its number of datasets on the left
+# column only); in the figure with one row per group (by_k) the group is on a first line of the label
+Y_LABELS = {"acc_err": "AE (log scale)", "winkler": "Winkler score (log scale)"}
 # BayCAP-KDEy-h-inst in place of BayCAP-KDEy-mlp-real since E3.4 (card WP-31, user's decision of 2026-11-24), with its
 # colour; since 2026-11-26 (user's decision) BayCAP-Hf and BayCAP-KDEy with their calibrated temperature (WP-34),
 # BayesCAP-Hf-real-tcal and BayCAP-KDEy-h-inst-cb-tcal-keep, with the colours of the methods they replace
@@ -215,13 +218,12 @@ def plot_profile(rows: list[tuple[str, pd.DataFrame]], methods: list[str], n_bin
             ax.tick_params(labelsize=font_size(8))
             if r == 0:
                 ax.set_title(name, fontsize=font_size(11))
-            if c == 0:
-                ax.set_ylabel(f"{label} ({n_datasets} datasets)", fontsize=font_size(10))
+            y_label = Y_LABELS[metric] if len(rows) == 1 else f"{label} ({n_datasets} datasets)\n{Y_LABELS[metric]}"
+            ax.set_ylabel(y_label, fontsize=font_size(10))
             if r == len(rows) - 1:
+                # no title on the horizontal axis since 2026-11-28 (user's decision; before, "within-pair shift
+                # decile"): the ticks D1, ..., D10 name the deciles
                 ax.set_xticks(x + 1, [f"D{i + 1}" for i in x])
-                ax.set_xlabel(
-                    "within-pair shift decile" if n_bins == 10 else "within-pair shift level", fontsize=font_size(10)
-                )
     handles, labels = axes[0, 0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="outside lower center", ncol=len(handles), frameon=False, fontsize=font_size(9))
     return fig, pd.DataFrame(values)

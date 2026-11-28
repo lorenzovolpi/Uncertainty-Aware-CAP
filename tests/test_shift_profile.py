@@ -129,6 +129,9 @@ class TestProfile(unittest.TestCase):
         left, right = fig.axes[:2]
         self.assertEqual((left.get_yscale(), right.get_yscale()), ("log", "log"))
         self.assertEqual([left.get_title(), right.get_title()], ["AE", "W"])
+        # user's decision of 2026-11-28: a label per facet, no title on the horizontal axis
+        self.assertEqual([left.get_ylabel(), right.get_ylabel()], ["AE (log scale)", "Winkler score (log scale)"])
+        self.assertEqual([left.get_xlabel(), right.get_xlabel()], ["", ""])
         xs = [np.asarray(container.lines[0].get_xdata(), dtype=float) for container in left.containers]
         np.testing.assert_allclose((xs[0] + xs[1]) / 2, np.arange(1, 5))
         self.assertTrue((xs[0] < xs[1]).all())
