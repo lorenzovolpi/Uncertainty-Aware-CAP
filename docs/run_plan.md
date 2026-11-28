@@ -2,7 +2,7 @@
 
 The queue of experiment runs on `bcuda`, in order. Each run starts only on the user's request (or chained to the previous one when the user asks so); the cards in `docs/work_plan.md` (Part III) hold the full log of each run. Estimates are rough ($\pm25\%$), from the timings in the run logs.
 
-Updated: 2026-11-28 12:50.
+Updated: 2026-11-28 13:00.
 
 | # | Card | Run | Methods | Status | Command | Estimate | Log (`~/uncawe-devel/output/runs/`) |
 |---|---|---|---|---|---|---|---|
@@ -10,9 +10,9 @@ Updated: 2026-11-28 12:50.
 | 1 | WP-34 | E5.5 | AC | done 12:24–12:26, exit 0, 150 tasks | `make run-binform-e55 ARGS="--methods AC-LSB"` | minutes | `binform-e55_20261128-122455.out` |
 | 2 | WP-34 | E4.4a | AC | done 12:28–12:33, exit 0, 75 tasks | `make run-target-size-e44a ARGS="--methods AC-LSB"` | minutes | `target-size-e44a_20261128-122853.out` |
 | 3 | WP-34 | E4.4b | AC | chained: starts when run 0 ends (its tmux session is taken until then), from a clean worktree at `devel` | `make run-target-size-e44b ARGS="--methods AC-LSB"` | minutes | — |
-| 4 | WP-36 | E5.5 | SQS-H-KDEy, SQS-Hbs-KDEy, PQ-KDEy | chained: starts when run 3 ends (exit 0), from a clean worktree at `devel` | `make run-binform-e55 ARGS="--methods SQS-H-KDEy SQS-Hbs-KDEy PQ-KDEy"` | about 1–2 h | — |
-| 5 | WP-36 | E4.4a | SQS-H-KDEy, SQS-Hbs-KDEy, PQ-KDEy | chained: starts when run 4 ends (exit 0), from a clean worktree at `devel` | `make run-target-size-e44a ARGS="--methods SQS-H-KDEy SQS-Hbs-KDEy PQ-KDEy"` | about 2–5 h | — |
-| 6 | WP-36 | E4.4b | SQS-H-KDEy, SQS-Hbs-KDEy, PQ-KDEy | chained: starts when run 5 ends (exit 0), from a clean worktree at `devel` | `make run-target-size-e44b ARGS="--methods SQS-H-KDEy SQS-Hbs-KDEy PQ-KDEy"` | about 1–2 h | — |
+| 4 | WP-36 | E5.5 | SQS-Hbs-KDEy (only, user's decision of 13:00) | chained: starts when run 3 ends (exit 0), from a clean worktree at `devel` | `make run-binform-e55 ARGS="--methods SQS-Hbs-KDEy"` | under 1–2 h | — |
+| 5 | WP-36 | E4.4a | SQS-Hbs-KDEy (only, user's decision of 13:00) | chained: starts when run 4 ends (exit 0), from a clean worktree at `devel` | `make run-target-size-e44a ARGS="--methods SQS-Hbs-KDEy"` | under 2–5 h | — |
+| 6 | WP-36 | E4.4b | SQS-Hbs-KDEy (only, user's decision of 13:00) | chained: starts when run 5 ends (exit 0), from a clean worktree at `devel` | `make run-target-size-e44b ARGS="--methods SQS-Hbs-KDEy"` | under 1–2 h | — |
 | 7 | WP-34 | E5.5 | BayCAP-pop, BayCAP-sample, three priors each | queued | `make run-binform-e55 ARGS="--methods BayesCAP-tcal_uniform BayesCAP-tcal_centre BayesCAP-tcal_edge BayesCAP-real-tcal_uniform BayesCAP-real-tcal_centre BayesCAP-real-tcal_edge"` | about 16–17 h | — |
 | 8 | WP-34 | E4.4a | BayCAP-pop, BayCAP-sample | queued | `make run-target-size-e44a ARGS="--methods BayesCAP-tcal BayesCAP-real-tcal"` | about 4 h | — |
 | 9 | WP-34 | E4.4b | BayCAP-pop, BayCAP-sample | queued | `make run-target-size-e44b ARGS="--methods BayesCAP-tcal BayesCAP-real-tcal"` | about 7–8 h | — |
