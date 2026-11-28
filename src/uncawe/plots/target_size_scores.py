@@ -22,8 +22,8 @@ means over the pairs with bars of $\pm1$ standard error over the pairs. The meth
 size by ``DODGE`` times the spacing (in decades) between consecutive sizes, so that their bars do not overlap.
 
 - ``u-scores`` (E4.4a): against $|U|$ (logarithmic), full $V$.
-- ``v-scores`` (E4.4b): against the fraction of $V$ (logarithmic), $|U|=1000$, the ticks $1$, $70\%$
-  ($1/\sqrt2$), $1/2$, $35\%$ ($1/(2\sqrt2)$) and $1/4$ (``LEVEL_TICKS``); until 2026-11-28 a level where a pair has a
+- ``v-scores`` (E4.4b): against the fraction of $V$ (logarithmic), $|U|=1000$, the ticks $100\%$, $70\%$
+  ($1/\sqrt2$), $50\%$, $35\%$ ($1/(2\sqrt2)$) and $25\%$ (``LEVEL_TICKS``); until 2026-11-28 a level where a pair has a
   class with fewer than ``MIN_CLASS_COUNT`` validation instances had a grey tick label with $^*$, no longer marked
   (user's decision; the tables still flag it).
 
@@ -102,13 +102,13 @@ METHOD_COLORS = {
     "PQ-KDEy": "#c5b0d5",
     "SQS-B": "#8c564b",
 }
-# since 2026-11-28 (user's decision) the two irrational fractions as rounded percentages, 70% and 35%
+# since 2026-11-28 (user's decision) every level as a percentage, the two irrational fractions rounded (70% and 35%)
 LEVEL_TICKS = {
-    "full": "1",
+    "full": "100%",
     "1/sqrt2": "70%",
-    "1/2": "$1/2$",
+    "1/2": "50%",
     "1/(2sqrt2)": "35%",
-    "1/4": "$1/4$",
+    "1/4": "25%",
 }
 # rows of panels: (score, label, geometric mean with bars from the logarithms); every vertical axis is linear
 PANELS = (

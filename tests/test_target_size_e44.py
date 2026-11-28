@@ -543,7 +543,7 @@ class TestScores(unittest.TestCase):
                 self.assertFalse(any("*" in label for label in labels))
                 self.assertNotIn("grey", {tick.get_color() for tick in axes[0].get_xticklabels()})
             plt.close(fig)
-        self.assertEqual(plots.LEVEL_TICKS["1/sqrt2"], "70%")
+        self.assertEqual(list(plots.LEVEL_TICKS.values()), ["100%", "70%", "50%", "35%", "25%"])
         self.assertEqual(plots.LEVEL_TICKS["1/(2sqrt2)"], "35%")
         with self.assertRaises(RuntimeError):
             plots.plot_scores(self.out["pairs"].iloc[:0], "a")
