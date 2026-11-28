@@ -659,8 +659,7 @@ class TablesTest(unittest.TestCase):
             for level in plots.LEVELS:
                 fig = plots.plot_violins(bags, distribution, level=level)
                 self.assertEqual(len([ax for ax in fig.axes if ax.get_title()]), 2)
-                self.assertIn("E5.5", fig.get_suptitle())
-                self.assertIn("all pairs", fig.get_suptitle())
+                self.assertEqual(fig.get_suptitle(), "")  # no figure title (user's decision of 2026-11-28)
                 labels = [t.get_text() for t in fig.axes[0].get_xticklabels()]
                 self.assertEqual(labels[:4], ["no prior", "no prior", "no prior", "wrong"])
                 self.assertEqual(len(labels), len(plots.violin_cells()))
@@ -683,7 +682,7 @@ class TablesTest(unittest.TestCase):
             if fig is None:
                 self.assertTrue(plots.pair_group(self.bags, group).empty)
                 continue
-            self.assertIn(plots.PAIR_GROUPS[group], fig.get_suptitle())
+            self.assertEqual(fig.get_suptitle(), "")
             plt.close(fig)
 
     def test_violin_means(self):
@@ -713,7 +712,6 @@ class TablesTest(unittest.TestCase):
                     ].sort_values(["dataset", "classifier"])
                     np.testing.assert_allclose(mine["winkler"], table[f"{role}_winkler"])
         fig = plots.plot_violins(self.bags, "centre", level="pairs")
-        self.assertIn("per-pair means", fig.get_suptitle())
         fig.canvas.draw()
         plt.close(fig)
 

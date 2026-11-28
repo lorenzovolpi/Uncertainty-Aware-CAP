@@ -253,11 +253,7 @@ def plot_violins(
         plt.Line2D([], [], marker="D", linestyle="", markersize=5, color="#1f1f1f", markeredgecolor="white"),
     ]
     fig.legend(markers, ["median", "mean"], loc="outside lower center", ncols=2, fontsize=font_size(8), frameon=False)
-    unit = "every bag" if level == "bags" else "per-pair means over the bags"
-    fig.suptitle(
-        f"E5.5: {DISTRIBUTION_TITLES[distribution]}, {PAIR_GROUPS[group]}, {unit} ({ACC_LABELS[acc_name]})",
-        fontsize=font_size(12),
-    )
+    # no figure title since 2026-11-28 (user's decision): the file name gives the distribution, group and level
     return fig
 
 
