@@ -2,6 +2,7 @@ import os
 import re
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from uncawe import paper
 from uncawe.tables.common import METHOD_LATEX_PREAMBLE
@@ -200,6 +201,41 @@ class TestCollect(unittest.TestCase):
             self.assertTrue(os.path.exists(other))
             with open(os.path.join(root, artefacts[0].files()[0][1])) as f:
                 self.assertEqual(f.read(), "new")
+
+    def test_kind_selects_the_commands_and_artefacts_of_one_kind(self):
+        # user's request of 2026-11-28: make run-paper-tables and make run-paper-plots
+        experiments = _make_experiments()
+        self.assertEqual(experiments["paper-tables"], "python -m uncawe.paper --generate --collect --kind tables")
+        self.assertEqual(experiments["paper-plots"], "python -m uncawe.paper --generate --collect --kind figures")
+        commands, artefacts = paper.kind_selection("tables")
+        self.assertEqual(commands, (paper.MAIN, paper.RANK, paper.TAU_SELECT, paper.COVERAGE_AMPLITUDE, paper.BINARY))
+        self.assertTrue(all(a.kind == "tables" for a in artefacts))
+        commands, artefacts = paper.kind_selection("figures")
+        self.assertEqual(set(commands) | set(paper.kind_selection("tables")[0]), set(paper.COMMANDS))
+        self.assertEqual(len(artefacts), sum(a.kind == "figures" for a in paper.ARTEFACTS))
+        # the figures still run the tables they read first
+        self.assertIn(paper.PQ_RHO_TABLES, paper.with_prerequisites(commands))
+        with patch.object(paper, "generate") as generate, patch.object(paper, "collect", return_value=[]) as collect:
+            paper.main(["--generate", "--collect", "--kind", "figures"])
+        generate.assert_called_once_with(commands)
+        self.assertEqual(collect.call_args.kwargs["kinds"], ("figures",))
+        self.assertEqual(collect.call_args.kwargs["artefacts"], artefacts)
+        with self.assertRaises(SystemExit), patch("sys.stderr"):
+            paper.main(["--generate", "--kind", "tables", "--only", "table-main"])
+
+    def test_collect_of_one_kind_keeps_the_other(self):
+        with tempfile.TemporaryDirectory() as root:
+            self._write_sources(root, paper.ARTEFACTS)
+            paper.collect(root)
+            stale_figure = os.path.join(root, "paper", "figures", "old.png")
+            stale_table = os.path.join(root, "paper", "tables", "old.tex")
+            for path in (stale_figure, stale_table):
+                open(path, "w").close()
+            _, artefacts = paper.kind_selection("tables")
+            paper.collect(root, artefacts, kinds=("tables",))
+            self.assertFalse(os.path.exists(stale_table))
+            self.assertTrue(os.path.exists(stale_figure))
+            self.assertTrue(os.path.exists(os.path.join(root, "paper", "figures", "amplitude_vs_coverage.png")))
 
     def test_missing_source_stops_before_copying(self):
         with tempfile.TemporaryDirectory() as root:

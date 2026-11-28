@@ -17,6 +17,11 @@ One table or figure at a time (user's request of 2026-11-26): ``--only <item>`` 
 ``table-<name>`` or ``plot-<name>`` after its ``make`` target) runs that command and copies only its artefacts,
 overwriting them in the paper folder and leaving the others in place; ``make run-paper-<item>`` (e.g.
 ``make run-paper-table-main``), then ``make pull PULL_DIRS=paper``.
+
+Only the tables or only the figures (user's request of 2026-11-28): ``--kind tables`` or ``--kind figures``
+(``kind_selection``) runs the commands of that kind (with the tables a figure reads first, ``PREREQUISITES``), empties
+that subfolder of the paper folder and collects it again, leaving the other subfolder in place; ``make
+run-paper-tables`` and ``make run-paper-plots``.
 """
 
 import os
@@ -229,10 +234,23 @@ def generate(commands=COMMANDS) -> None:
         subprocess.run(command.argv(), check=True)
 
 
-def collect(root: str | None = None, artefacts=ARTEFACTS, clean: bool = True) -> list[str]:
+KINDS = ("tables", "figures")
+
+
+def kind_selection(kind: str) -> tuple[tuple[Command, ...], tuple[Artefact, ...]]:
+    """The commands and the artefacts of one kind (``--kind``, user's request of 2026-11-28): the commands whose
+    artefacts are all of ``kind``, in the order of ``COMMANDS`` (their prerequisites run before them anyway)."""
+    commands = tuple(command for command, artefacts in ITEMS.values() if all(a.kind == kind for a in artefacts))
+    return commands, tuple(a for a in ARTEFACTS if a.kind == kind)
+
+
+def collect(
+    root: str | None = None, artefacts=ARTEFACTS, clean: bool = True, kinds: tuple[str, ...] = KINDS
+) -> list[str]:
     """Copy the artefacts into ``<root>/paper/`` (``root`` defaults to ``<OUT_DIR>/uncawe``); returns the copied
-    destination paths. With ``clean`` (the full collection) the two subfolders are emptied first; without it (one item,
-    ``--only``) the other files of the paper folder are kept and those of ``artefacts`` overwritten."""
+    destination paths. With ``clean`` the subfolders of ``kinds`` are emptied first (both for the full collection, one
+    for ``--kind``); without it (one item, ``--only``) the other files of the paper folder are kept and those of
+    ``artefacts`` overwritten."""
     root = root or env.root_dir
     pairs = [pair for artefact in artefacts for pair in artefact.files()]
     missing = [source for source, _ in pairs if not os.path.exists(os.path.join(root, source))]
@@ -240,8 +258,8 @@ def collect(root: str | None = None, artefacts=ARTEFACTS, clean: bool = True) ->
         raise FileNotFoundError("Missing paper sources (generate them first):\n" + "\n".join(missing))
 
     paper_dir = os.path.join(root, PAPER_DIR)
-    for kind in ("tables", "figures"):
-        if clean:
+    for kind in KINDS:
+        if clean and kind in kinds:
             shutil.rmtree(os.path.join(paper_dir, kind), ignore_errors=True)
         os.makedirs(os.path.join(paper_dir, kind), exist_ok=True)
     copied = []
@@ -261,10 +279,23 @@ def main(argv=None):
     parser.add_argument(
         "--only", choices=list(ITEMS), default=None, help="One table or figure: its command and its artefacts only"
     )
+    parser.add_argument(
+        "--kind",
+        choices=KINDS,
+        default=None,
+        help="Only the tables or only the figures: their commands, and only their subfolder emptied and collected",
+    )
     args = parser.parse_args(argv)
     if not (args.generate or args.collect or args.list):
         parser.error("choose at least one of --generate, --collect, --list")
-    commands, artefacts = (COMMANDS, ARTEFACTS) if args.only is None else ((ITEMS[args.only][0],), ITEMS[args.only][1])
+    if args.only is not None and args.kind is not None:
+        parser.error("--only and --kind are alternatives")
+    if args.only is not None:
+        commands, artefacts = (ITEMS[args.only][0],), ITEMS[args.only][1]
+    elif args.kind is not None:
+        commands, artefacts = kind_selection(args.kind)
+    else:
+        commands, artefacts = COMMANDS, ARTEFACTS
     if args.list:
         for command in with_prerequisites(commands):
             print(command.make())
@@ -274,7 +305,8 @@ def main(argv=None):
     if args.generate:
         generate(commands)
     if args.collect:
-        copied = collect(artefacts=artefacts, clean=args.only is None)
+        kinds = KINDS if args.kind is None else (args.kind,)
+        copied = collect(artefacts=artefacts, clean=args.only is None, kinds=kinds)
         print(f"paper: {len(copied)} files in {os.path.join(env.root_dir, PAPER_DIR)}")
 
 

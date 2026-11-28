@@ -144,6 +144,10 @@ EXP_plot-shift-profile := python -m uncawe.plots.shift_profile --domain classic
 # every table and figure of the extended paper, regenerated and collected in <OUT_DIR>/uncawe/paper/ (docs/paper.md);
 # then make pull PULL_DIRS=paper
 EXP_paper            := python -m uncawe.paper --generate --collect
+# only the tables, or only the figures, of the paper (--kind): their commands, then only that subfolder of
+# <OUT_DIR>/uncawe/paper/ emptied and collected again (the other kept); then make pull PULL_DIRS=paper
+EXP_paper-tables     := python -m uncawe.paper --generate --collect --kind tables
+EXP_paper-plots      := python -m uncawe.paper --generate --collect --kind figures
 # one table or figure of the paper at a time (src/uncawe/paper.py:ITEMS): its command, then only its artefacts copied
 # into <OUT_DIR>/uncawe/paper/ (the others kept); then make pull PULL_DIRS=paper
 EXP_paper-table-main := python -m uncawe.paper --generate --collect --only table-main

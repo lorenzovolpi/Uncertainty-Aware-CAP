@@ -16,6 +16,8 @@ This document lists the tables and figures that the extended version of the pape
 
 One table or figure at a time: `make run-paper-<item>` runs the command of that item on `bcuda` and copies only its files into the paper folder, overwriting them and keeping the others (`python -m uncawe.paper --generate --collect --only <item>`); then `make pull PULL_DIRS=paper`. The items (`src/uncawe/paper.py:ITEMS`), one per command of the list: `table-main`, `table-rank`, `table-tau-select`, `table-coverage-amplitude`, `table-binary`, `plot-avc`, `plot-shift-profile`, `plot-binform-side-prior`, `plot-pq-rho`, `plot-target-size-scores` (e.g. `make run-paper-table-main`); `plot-target-size-scores` copies the three E4.4 figures (scores and times).
 
+Only the tables or only the figures (user's request of 2026-11-28): `make run-paper-tables` or `make run-paper-plots` runs the commands of that kind (`python -m uncawe.paper --generate --collect --kind tables` or `--kind figures`; the figures also run first the tables they read, `PREREQUISITES`), then empties and collects again only that subfolder of the paper folder (`tables/` or `figures/`), keeping the other; then `make pull PULL_DIRS=paper`.
+
 ## The paper folder
 
 `<OUT_DIR>/uncawe/paper/` holds:
