@@ -85,8 +85,11 @@ class TestManifest(unittest.TestCase):
                 excluded = command.args[command.args.index("--exclude-methods") + 1 :]
                 # the KDEy versions are in E5.5 and E4.4 again since 2026-11-28, but not in the paper's figures
                 # and, in the violins, the untempered BayCAP methods (user's decision of 2026-11-28)
-                untempered = paper.E55_UNTEMPERED if command is paper.BINFORM_SIDE_PRIOR else ()
-                self.assertEqual(list(excluded), ["SQS-B", *kdey, *untempered])
+                # and SQS-S and SQS-H since 2026-11-28, when AC was added (user's decision)
+                violins = command is paper.BINFORM_SIDE_PRIOR
+                untempered = paper.E55_UNTEMPERED if violins else ()
+                dropped = paper.E55_DROPPED_REFERENCES if violins else ()
+                self.assertEqual(list(excluded), ["SQS-B", *kdey, *untempered, *dropped])
         self.assertTrue(set(pacc) <= set(main_tables.MAIN_METHODS))
         self.assertFalse(set(kdey) & set(main_tables.MAIN_METHODS))
         self.assertIn("SQS-Hbs", shift_profile.DEFAULT_METHODS)

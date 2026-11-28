@@ -181,7 +181,8 @@ E55_PRIOR_BASES = ("BayesCAP-Hf-real", *E55_KDEY_BASES, SQS_B)
 E55_SQS_KDEY_REFERENCES = ("SQS-H-KDEy", "SQS-Hbs-KDEy", "PQ-KDEy")
 E55_REFERENCES = ("SQS-H", "SQS-Hbs", "PQ", *E55_SQS_KDEY_REFERENCES)
 # AC (AC-LSB of main, E8.3) since 2026-11-28 (user's decision), a method without a prior; vanilla accuracy only (NaN
-# for the other metrics, as in main); apart from E55_REFERENCES, so that the tables and plots of E5.5 do not read it
+# for the other metrics, as in main); apart from E55_REFERENCES; the tables and violins of E5.5 read it since
+# 2026-11-28 (user's decision), on vanilla accuracy only (tables/binform_side_prior.py:AC_REFERENCES)
 E55_AC_REFERENCES = (AC_LSB_METHOD,)
 # WP-34 (user's decision of 2026-11-25): the two methods with tau selected inside the fit, with each prior on pi^Q and
 # tau selected under that prior (the calibration bags stay UPP); apart from E55_PRIOR_BASES; the tables of E5.5 read

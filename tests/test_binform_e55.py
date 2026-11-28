@@ -17,13 +17,15 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import quapy as qp
-from cap.models.confidence import RQBS, PrediQuant
+from cap.models.confidence import RQBS, CentralPoissonInterval, PrediQuant
 from quapy.data import LabelledCollection
+from scipy.stats import binom
 from test_binform_e51 import _frame, _true_ct
 
 from uncawe import env as uncawe_env
 from uncawe.experiments import binform
 from uncawe.experiments.methods import BAYES_N_JOBS, SQS_B, gen_methods
+from uncawe.experiments.metrics import acc_from_ct
 from uncawe.methods.baycap import BayCAP
 from uncawe.methods.baycap_kdey import BayCAPKDEy
 from uncawe.methods.sqs_b import SQSB
@@ -87,8 +89,11 @@ class DistributionsTest(unittest.TestCase):
 
 # the methods with a prior on pi^Q (four since card WP-33: BayCAP-Hf, the two per-instance BayCAP-KDEy, SQS-B)
 N_PRIOR_BASES = len(bsp.PRIOR_BASES)
-# the methods without a prior: the PACC references and, since 2026-11-28 again, their KDEy versions (WP-36)
-N_REFS = len(binform.E55_REFERENCES)
+# the methods without a prior: the PACC references and, since 2026-11-28 again, their KDEy versions (WP-36), and AC
+# (since 2026-11-28, vanilla accuracy only)
+N_REFS = len(bsp.NO_PRIOR_BASES)
+# the number of correct predictions of the probability mass functions of AC in the synthetic results
+AC_N = 200
 
 
 class MethodsTest(unittest.TestCase):
@@ -480,8 +485,14 @@ def _frames(distribution, seed=0):
                 shift, width = ROLE_SHAPES[role]
                 failed = (2,) if role == "wrong" and dataset == "spam" else ()
                 frame = _frame(name, dataset, classifier, k, true_cts, rng, shift, width, failed)
-                if base in binform.E55_REFERENCES:
+                if base in bsp.NO_PRIOR_BASES:
                     frame = frame.drop(columns="nuts_divergences")
+                if base in bsp.AC_REFERENCES:
+                    # AC stores the probability mass function of the number of correct predictions
+                    frame["estim_acc_ranges"] = [
+                        binom.pmf(np.arange(AC_N + 1), AC_N, float(np.clip(np.mean(draws), 0.01, 0.99)))
+                        for draws in frame["estim_acc_ranges"]
+                    ]
                 parts.setdefault((base, role), []).append(frame)
     for (base, role), rows in parts.items():
         frames[base][role] = pd.concat(rows, ignore_index=True)
@@ -543,7 +554,7 @@ class TablesTest(unittest.TestCase):
         self.assertTrue((right["d_winkler"] < 0).all())
         self.assertTrue((allk.loc[allk["role"] == "wrong", "d_winkler"] > 0).all())
         none = allk.loc[allk["role"] == "none"]
-        self.assertEqual(set(none["method"]), set(binform.E55_REFERENCES))
+        self.assertEqual(set(none["method"]), set(bsp.NO_PRIOR_BASES))
         self.assertTrue(none[["p_value", "pairs_lower", "d_winkler"]].isna().all().all())
         self.assertTrue(none["winkler"].notna().all())
         self.assertEqual(set(self.summary["K"]), {"all", "K=2", "3<=K<=7", "K>=8"})
@@ -614,22 +625,23 @@ class TablesTest(unittest.TestCase):
 
     def test_violin_cells_and_floor(self):
         cells = plots.violin_cells()
-        # the references with PACC (with KDEy on 2026-11-26, card WP-36), SQS-B, and since 2026-11-28 the two BayCAP
-        # methods with tau selected inside the fit (WP-34) in place of the three untempered ones
-        self.assertEqual(len(cells), 3 + 3 * 3)
+        # since 2026-11-28 AC and SQS-Hbs (SQS-S and SQS-H left out), SQS-B, and the two BayCAP methods with tau
+        # selected inside the fit (WP-34) in place of the three untempered ones
+        self.assertEqual(len(cells), 2 + 3 * 3)
         methods = list(dict.fromkeys(method for method, _, _ in cells))
         self.assertEqual(
             methods,
-            ["PQ", "SQS-H", "SQS-Hbs", "SQS-B", "BayesCAP-Hf-real-tcal", "BayCAP-KDEy-h-inst-cb-tcal-keep"],
+            ["AC-LSB", "SQS-Hbs", "SQS-B", "BayesCAP-Hf-real-tcal", "BayCAP-KDEy-h-inst-cb-tcal-keep"],
         )
-        untempered = list(dict.fromkeys(m for m, _, _ in plots.violin_cells(plots.DEFAULT_EXCLUDE[:3])))[4:7]
+        untempered = [m for m in dict.fromkeys(m for m, _, _ in plots.violin_cells(())) if m in plots.UNTEMPERED_BASES]
         self.assertEqual(
             [plots.short_label(m) for m in untempered],
             ["BayCAP-Hf-untempered", "BayCAP-KDEy-h-inst", "BayCAP-KDEy-cb"],
         )
         # wrong side on the left, uniform in the middle, right side on the right
         self.assertEqual([role for method, role, _ in cells if method == "SQS-B"], ["wrong", "uniform", "right"])
-        self.assertEqual([role for method, role, _ in cells if method == "PQ"], ["none"])
+        self.assertEqual([role for method, role, _ in cells if method == "AC-LSB"], ["none"])
+        self.assertEqual(plots.short_label("AC-LSB"), "AC")
         self.assertEqual(len(plots.violin_cells(())), N_REFS + N_PRIOR_BASES * 3)
         positions = [position for _, _, position in cells]
         self.assertEqual(positions, sorted(positions))
@@ -639,7 +651,7 @@ class TablesTest(unittest.TestCase):
     def test_excluded_methods_have_no_violin(self):
         exclude = [*plots.DEFAULT_EXCLUDE, "SQS-B"]
         cells = plots.violin_cells(exclude)
-        self.assertEqual(len(cells), 3 + 2 * 3)
+        self.assertEqual(len(cells), 2 + 2 * 3)
         self.assertNotIn("SQS-B", [method for method, _, _ in cells])
         fig = plots.plot_violins(self.bags, "edge", exclude=exclude)
         self.assertEqual(len(fig.axes[0].get_xticklabels()), len(cells))
@@ -671,7 +683,7 @@ class TablesTest(unittest.TestCase):
                 self.assertEqual(len([ax for ax in fig.axes if ax.get_title()]), 2)
                 self.assertEqual(fig.get_suptitle(), "")  # no figure title (user's decision of 2026-11-28)
                 labels = [t.get_text() for t in fig.axes[0].get_xticklabels()]
-                self.assertEqual(labels[:4], ["no prior", "no prior", "no prior", "wrong"])
+                self.assertEqual(labels[:4], ["no prior", "no prior", "wrong", "uniform"])
                 self.assertEqual(len(labels), len(plots.violin_cells()))
                 fig.canvas.draw()
                 plt.close(fig)
@@ -701,7 +713,7 @@ class TablesTest(unittest.TestCase):
         ax = fig.axes[1]  # Winkler score
         n_cells = len(plots.violin_cells())
         diamonds = [c for c in ax.collections if c.get_offsets().shape[0] == n_cells][-1]
-        part = bags.loc[(bags["distribution"] == "edge") & (bags["method"] == "PQ") & (bags["role"] == "none")]
+        part = bags.loc[(bags["distribution"] == "edge") & (bags["method"] == "AC-LSB") & (bags["role"] == "none")]
         expected = np.log10(max(part["winkler"].mean(), plots.FLOOR))
         self.assertAlmostEqual(diamonds.get_offsets()[0][1], expected)
         self.assertEqual([t.get_text() for t in fig.legends[0].get_texts()], ["median", "mean"])
@@ -711,12 +723,40 @@ class TablesTest(unittest.TestCase):
         # user's decision of 2026-11-28: BayCAP-Hf and BayCAP-KDEy with tau selected inside the fit (WP-34)
         methods = list(dict.fromkeys(method for method, *_ in plots.violin_cells()))
         self.assertEqual(
-            methods, ["PQ", "SQS-H", "SQS-Hbs", "SQS-B", "BayesCAP-Hf-real-tcal", "BayCAP-KDEy-h-inst-cb-tcal-keep"]
+            methods, ["AC-LSB", "SQS-Hbs", "SQS-B", "BayesCAP-Hf-real-tcal", "BayCAP-KDEy-h-inst-cb-tcal-keep"]
         )
         roles = [role for method, role, _ in plots.violin_cells() if method == "BayesCAP-Hf-real-tcal"]
         self.assertEqual(roles, ["wrong", "uniform", "right"])
         self.assertEqual(bsp.PRIOR_BASES[-2:], binform.E55_TABLE_TCAL_BASES)
         self.assertNotIn("BayCAP-KDEy-h-inst-cb-tcal-resel", bsp.METHODS)
+
+    def test_ac_is_scored_with_its_interval_of_main(self):
+        # user's decision of 2026-11-28: AC in the E5.5 tables and violins, with the central interval of main
+        frames = _frames("edge")["AC-LSB"]["none"]
+        first = frames.groupby(["dataset", "classifier"], sort=False).get_group(("wine", "LR"))
+        bags = self.bags.loc[
+            (self.bags["distribution"] == "edge")
+            & (self.bags["method"] == "AC-LSB")
+            & (self.bags["dataset"] == "wine")
+            & (self.bags["classifier"] == "LR")
+        ]
+        true_accs = [acc_from_ct("vanilla_accuracy", np.asarray(ct, dtype=float)) for ct in first["true_cts"]]
+        expected = [CentralPoissonInterval(pmf).winkler(a) for pmf, a in zip(first["estim_acc_ranges"], true_accs)]
+        np.testing.assert_allclose(bags["winkler"], expected)
+        self.assertFalse(bags["failed"].any())
+
+    def test_ac_is_read_on_vanilla_accuracy_only(self):
+        requested = []
+
+        def load(method, acc_name, distribution, root=None):
+            requested.append((method, acc_name))
+            return pd.DataFrame()
+
+        with patch.object(bsp, "load_method", side_effect=load):
+            for acc_name in ("vanilla_accuracy", "macro-F1"):
+                bsp.load_all(acc_name)
+        self.assertIn(("AC-LSB", "vanilla_accuracy"), requested)
+        self.assertNotIn(("AC-LSB", "macro-F1"), requested)
 
     def test_pair_violins(self):
         means = plots.pair_means(self.bags)

@@ -12,7 +12,8 @@ user's decision; ``PRIOR_BASES``):
 uniform, ``centre`` ($\operatorname{Dir}(3\cdot\mathbf 1)$) and ``edge`` ($\operatorname{Dir}(\tfrac13\mathbf 1)$). For
 the bags of a distribution, the prior on its side is the right-side one (``right``) and the other the wrong-side one
 (``wrong``); neither equals the distribution. ``SQS-H``, ``SQS-Hbs`` and ``PQ`` (SQS-S) take no prior on $\pi^Q$ and run
-once per distribution (role ``none``). Every method targets the realised table of each bag and is scored against it
+once per distribution (role ``none``), and so does AC (``AC-LSB``, read since 2026-11-28, user's decision;
+``AC_REFERENCES``), on vanilla accuracy only, scored with its interval of ``main`` (``tables/main.py:PMF_INTERVALS``). Every method targets the realised table of each bag and is scored against it
 (``true_cts``); the scores use the target labels, so they are analyses. For each distribution, the pairs are those
 stored for every method that has stored results, and a method with a prior is kept only if its three priors are stored,
 so the tables also work on the pilot.
@@ -51,6 +52,7 @@ import pandas as pd
 
 from uncawe import env
 from uncawe.experiments.binform import (
+    E55_AC_REFERENCES,
     E55_BAG_ALPHAS,
     E55_DISTRIBUTIONS,
     E55_METHODS,
@@ -80,7 +82,12 @@ ALL_ROLES = (*ROLES, NO_PRIOR)
 # the methods with a prior on pi^Q: those of E5.5 and, since 2026-11-28 (user's decision), BayCAP-Hf and BayCAP-KDEy
 # with tau selected inside the fit (WP-34), tau selected under each prior
 PRIOR_BASES = (*E55_PRIOR_BASES, *E55_TABLE_TCAL_BASES)
-METHODS = (*PRIOR_BASES, *E55_REFERENCES)
+# AC (AC-LSB of main) since 2026-11-28 (user's decision), a method without a prior, read on vanilla accuracy only (it
+# estimates no other metric, as in main); its interval is that of main (tables/main.py:PMF_INTERVALS)
+AC_REFERENCES = E55_AC_REFERENCES
+AC_ACC_NAMES = ("vanilla_accuracy",)
+NO_PRIOR_BASES = (*E55_REFERENCES, *AC_REFERENCES)
+METHODS = (*PRIOR_BASES, *NO_PRIOR_BASES)
 
 
 def method_name(base: str, prior: str | None) -> str:
@@ -89,7 +96,7 @@ def method_name(base: str, prior: str | None) -> str:
 
 
 assert all(method_name(base, prior) in E55_METHODS for base in PRIOR_BASES for prior in E55_PRIORS)
-assert all(method_name(base, None) in E55_METHODS for base in E55_REFERENCES)
+assert all(method_name(base, None) in E55_METHODS for base in NO_PRIOR_BASES)
 
 
 def role_priors(distribution: str) -> dict[str, str]:
@@ -101,7 +108,7 @@ def role_priors(distribution: str) -> dict[str, str]:
 
 def method_roles(base: str, distribution: str) -> dict[str, str]:
     """``role -> stored method name`` of ``base`` on the bags of ``distribution``."""
-    if base in E55_REFERENCES:
+    if base in NO_PRIOR_BASES:
         return {NO_PRIOR: method_name(base, None)}
     return {role: method_name(base, prior) for role, prior in role_priors(distribution).items()}
 
@@ -155,6 +162,7 @@ def load_all(acc_name: str, root: str | None = None) -> dict[str, dict[str, dict
                 for role, name in method_roles(base, distribution).items()
             }
             for base in METHODS
+            if base not in AC_REFERENCES or acc_name in AC_ACC_NAMES
         }
         kept = restrict(frames)
         if kept:
@@ -219,7 +227,7 @@ def distribution_rows(
                         row[f"{role}_{score}"] = np.nan
                     row[f"{role}_share_failed"] = row[f"{role}_share_divergent"] = np.nan
                     continue
-                bags = bag_frame(groups[(base, role)][key], acc_name)
+                bags = bag_frame(groups[(base, role)][key], acc_name, method=base)
                 for score in SCORES:
                     row[f"{role}_{score}"] = float(bags[score].mean())
                 row[f"{role}_share_failed"] = float(bags["failed"].mean())

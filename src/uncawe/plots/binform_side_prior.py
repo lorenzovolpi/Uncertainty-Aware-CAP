@@ -9,10 +9,10 @@ against it.
   1)$, ``centre``; $G_e=\operatorname{Dir}(\tfrac1{10}\mathbf 1)$, ``edge``), group of pairs (all, binary $K=2$,
   multiclass $K\ge3$; ``PAIR_GROUPS``) and metric (vanilla accuracy by default), with two panels side by side: the AE
   and the Winkler score of the per-pair means over the $100$ bags (``pair_means``), the pairs drawn as points, on a
-  logarithmic vertical axis. Methods left to right in ``METHOD_ORDER`` (SQS-S, SQS-H, SQS-Hbs, SQS-B and, by default,
-  BayCAP-Hf and BayCAP-KDEy with $\tau$ selected inside the fit, ``BayesCAP-Hf-real-tcal`` and
+  logarithmic vertical axis. Methods left to right in ``METHOD_ORDER`` (by default AC, ``AC-LSB``, on vanilla accuracy
+  only, SQS-Hbs, SQS-B and BayCAP-Hf and BayCAP-KDEy with $\tau$ selected inside the fit, ``BayesCAP-Hf-real-tcal`` and
   ``BayCAP-KDEy-h-inst-cb-tcal-keep``, since 2026-11-28 in place of the untempered BayCAP-Hf, BayCAP-KDEy and
-  BayCAP-KDEy-cb, which ``--exclude-methods`` can bring back; without those of ``--exclude-methods``; the panels widen with the number of violins,
+  BayCAP-KDEy-cb, and since 2026-11-28 AC in place of SQS-S and SQS-H, which ``--exclude-methods`` can bring back; without those of ``--exclude-methods``; the panels widen with the number of violins,
   ``PANEL_WIDTH``); a method without a prior has one violin, a method with a prior three, the wrong-side prior on the
   left, the uniform prior in the middle and the right-side prior on the right. The uniform prior and the methods
   without a prior are drawn light and hatched, the informative priors solid. A white dot marks the median and a black
@@ -70,6 +70,7 @@ PANELS = {"ae": "AE", "winkler": "Winkler score"}
 # the PACC ones were left out by default; user's decision of 2026-11-27)
 # since 2026-11-28 also the KDEy references again (E55_REFERENCES), each after its PACC version, left out by default
 METHOD_ORDER = (
+    "AC-LSB",
     "PQ",
     "PQ-KDEy",
     "SQS-H",
@@ -86,7 +87,8 @@ METHOD_ORDER = (
 # since 2026-11-28 (user's decision) the BayCAP methods of the violins are BayCAP-Hf and BayCAP-KDEy with tau selected
 # inside the fit (WP-34), in place of the untempered BayCAP-Hf, BayCAP-KDEy and BayCAP-KDEy-cb
 UNTEMPERED_BASES = ("BayesCAP-Hf-real", "BayCAP-KDEy-h-inst", "BayCAP-KDEy-h-inst-cb")
-DEFAULT_EXCLUDE = ("PQ-KDEy", "SQS-H-KDEy", "SQS-Hbs-KDEy", *UNTEMPERED_BASES)
+# since 2026-11-28 (user's decision) AC (AC-LSB, vanilla accuracy only) first, and SQS-S (PQ) and SQS-H left out
+DEFAULT_EXCLUDE = ("PQ", "SQS-H", "PQ-KDEy", "SQS-H-KDEy", "SQS-Hbs-KDEy", *UNTEMPERED_BASES)
 SIDE_ROLES = ("wrong", "uniform", "right")
 ROLE_TICKS = {"wrong": "wrong", "uniform": "uniform", "right": "right", NO_PRIOR: "no prior"}
 GROUP_GAP = 0.9

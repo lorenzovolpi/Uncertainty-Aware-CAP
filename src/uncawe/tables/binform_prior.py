@@ -101,10 +101,11 @@ def load_all(acc_name: str, root: str | None = None) -> dict[tuple[int, str], di
 # --------------------------------------------------------------------------------------------------- scores
 
 
-def bag_frame(df: pd.DataFrame, acc_name: str) -> pd.DataFrame:
+def bag_frame(df: pd.DataFrame, acc_name: str, method: str = "") -> pd.DataFrame:
     """One row per bag of one pair (stored order): the true value of the metric on the realised table, AE, coverage,
     amplitude and Winkler score, whether NUTS produced no draws (``failed``, scores NaN) and whether it had divergent
-    transitions."""
+    transitions; ``method`` picks the interval of ``tables/main.py`` (that of the draws, or of ``PMF_INTERVALS`` for
+    AC, read by E5.5 since 2026-11-28)."""
     rows = []
     divergences = df["nuts_divergences"] if "nuts_divergences" in df else pd.Series(np.nan, index=df.index)
     for row, n_div in zip(df.itertuples(index=False), divergences):
@@ -117,9 +118,9 @@ def bag_frame(df: pd.DataFrame, acc_name: str) -> pd.DataFrame:
                 "failed": failed,
                 "divergent": bool(np.nan_to_num(float(n_div)) > 0),
                 "ae": np.nan if failed else float(row.acc_err),
-                "coverage": np.nan if failed else main_tables.get_acc_coverage("", true_acc, samples),
-                "amplitude": np.nan if failed else main_tables.get_acc_amplitude("", samples),
-                "winkler": np.nan if failed else main_tables.get_acc_winkler("", true_acc, samples),
+                "coverage": np.nan if failed else main_tables.get_acc_coverage(method, true_acc, samples),
+                "amplitude": np.nan if failed else main_tables.get_acc_amplitude(method, samples),
+                "winkler": np.nan if failed else main_tables.get_acc_winkler(method, true_acc, samples),
             }
         )
     return pd.DataFrame(rows)

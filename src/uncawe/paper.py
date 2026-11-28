@@ -95,6 +95,8 @@ SQS_KDEY = ("SQS-H-KDEy", "SQS-Hbs-KDEy", "PQ-KDEy")
 # the violins of E5.5 show BayCAP-Hf and BayCAP-KDEy with tau selected inside the fit (WP-34) in place of these
 # untempered methods (user's decision of 2026-11-28; plots/binform_side_prior.py:UNTEMPERED_BASES)
 E55_UNTEMPERED = ("BayesCAP-Hf-real", "BayCAP-KDEy-h-inst", "BayCAP-KDEy-h-inst-cb")
+# SQS-S and SQS-H are left out of the violins since 2026-11-28 (user's decision), when AC was added
+E55_DROPPED_REFERENCES = ("PQ", "SQS-H")
 BINFORM_SIDE_PRIOR = Command(
     "plot-binform-side-prior",
     "python -m uncawe.plots.binform_side_prior",
@@ -109,6 +111,7 @@ BINFORM_SIDE_PRIOR = Command(
         "SQS-B",
         *SQS_KDEY,
         *E55_UNTEMPERED,
+        *E55_DROPPED_REFERENCES,
     ),
 )
 PQ_RHO = Command("plot-pq-rho", "python -m uncawe.plots.pq_rho", ("--metrics", "vanilla_accuracy"))
