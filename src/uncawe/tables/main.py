@@ -282,16 +282,28 @@ def _latex_column_format(
     metrics: tuple[str, ...],
     index_columns: int = 1,
     numeric_columns: dict[str, str] | None = None,
+    blocks: list[int] | None = None,
 ) -> str:
-    """``numeric_columns`` overrides the siunitx column of some metrics (``tables/coverage_amplitude.py``)."""
-    baseline_count = _baseline_count(methods)
-    ours_count = len(methods) - baseline_count
+    """``numeric_columns`` overrides the siunitx column of some metrics (``tables/coverage_amplitude.py``); the
+    methods of each metric are split by vertical lines into ``blocks`` (their sizes, in order; default
+    :func:`_method_blocks`)."""
     metric_formats = []
     for metric in metrics:
         numeric_column = (numeric_columns or {}).get(metric, NUMERIC_COLUMN)
-        groups = [numeric_column * count for count in (baseline_count, ours_count) if count]
+        groups = [numeric_column * count for count in _method_blocks(methods, blocks)]
         metric_formats.append("|".join(groups))
     return "l" * index_columns + "|".join(metric_formats)
+
+
+def _method_blocks(methods: list[str], blocks: list[int] | None = None) -> list[int]:
+    """The sizes of the blocks of method columns within a metric, separated by vertical lines: ``blocks`` if given,
+    else the baselines and the other methods (each if not empty)."""
+    if blocks is not None:
+        if sum(blocks) != len(methods):
+            raise ValueError(f"blocks {blocks} do not cover the {len(methods)} methods")
+        return [count for count in blocks if count]
+    baseline_count = _baseline_count(methods)
+    return [count for count in (baseline_count, len(methods) - baseline_count) if count]
 
 
 def _metric_cmidrules(index_columns: int, n_methods: int, n_metrics: int) -> str:
@@ -853,6 +865,7 @@ def _results_latex_table(
     labels: dict[str, str] | None = None,
     family_header: bool = True,
     tied_mark: str = "bold",
+    group_lines: bool = False,
 ) -> str:
     """LaTeX of a main table; the columns are the methods of the main tables plus ``include``, or ``methods`` in
     their order if given (``tables/ac_cbpe.py``), restricted to those with results in ``df``; ``wtl=False`` leaves out
@@ -867,7 +880,8 @@ def _results_latex_table(
     ``family_header=False`` leaves out the row of "Baseline methods" and "Our methods" (``tables/sqs_kdey.py``).
     ``tied_mark="dagger"``: no bold; instead ``DAGGER_MARK`` after the values not significantly different from the
     best (of the row or of their group) and after that best too (``tables/sqs_kdey.py``; user's decision of
-    2026-11-29, before the same day the best was unmarked)."""
+    2026-11-29, before the same day the best was unmarked). ``group_lines``: a vertical line after each group of
+    methods instead of after the baselines (``tables/sqs_kdey.py``)."""
     if tied_mark not in TIED_MARKS:
         raise ValueError(f"tied_mark must be one of {TIED_MARKS}, not {tied_mark!r}")
     row_levels = _row_levels(df)
@@ -921,8 +935,13 @@ def _results_latex_table(
         versus=versus,
         bold=tied_mark == "bold",
     )
+    blocks = None
+    if group_lines and groups is not None:
+        if [m for group in groups for m in group] != methods:
+            raise ValueError("group_lines needs the groups to list the methods of the table in their order")
+        blocks = [len(group) for group in groups]
     return _render_latex_table(
-        table, styles, methods, metrics, row_levels, summary, labels=labels, family_header=family_header
+        table, styles, methods, metrics, row_levels, summary, labels=labels, family_header=family_header, blocks=blocks
     )
 
 
@@ -936,6 +955,7 @@ def _render_latex_table(
     numeric_columns: dict[str, str] | None = None,
     labels: dict[str, str] | None = None,
     family_header: bool = True,
+    blocks: list[int] | None = None,
 ) -> str:
     """LaTeX of a table with (method, metric) columns: metric groups, Baseline/Our methods row, rotated names; the
     ``summary_lines`` (in display column order) go between the results and the closing rule; ``numeric_columns``
@@ -947,14 +967,16 @@ def _render_latex_table(
     styles.columns = latex_columns
 
     latex = table.style.apply(lambda _: styles, axis=None).to_latex(
-        column_format=_latex_column_format(methods, metrics, len(row_levels), numeric_columns),
+        column_format=_latex_column_format(methods, metrics, len(row_levels), numeric_columns, blocks),
         hrules=True,
         clines="skip-last;data",
         multicol_align="c|",
         convert_css=True,
     )
     # the metric name also over a single metric, as in the rank tables (one main table per metric since 2026-11-27)
-    latex = _hide_latex_header_names(latex, methods, metrics, show_metric_names=True, family_header=family_header)
+    latex = _hide_latex_header_names(
+        latex, methods, metrics, show_metric_names=True, family_header=family_header, blocks=blocks
+    )
     if summary_lines:
         head, tail = latex.rsplit("\\bottomrule", 1)
         latex = head + "\n".join(summary_lines) + "\n\\bottomrule" + tail
@@ -967,6 +989,7 @@ def _hide_latex_header_names(
     metrics: tuple[str, ...],
     show_metric_names: bool = True,
     family_header: bool = True,
+    blocks: list[int] | None = None,
 ) -> str:
     lines = latex.splitlines()
     formatted = []
@@ -992,11 +1015,13 @@ def _hide_latex_header_names(
                     formatted.append(_metric_cmidrules(2, len(methods), len(metrics)))
             skip_next_dataset_header = False
         elif line.startswith("method & "):
-            formatted.append(_protect_numeric_header_cells(line.replace("method & ", " & ", 1), 1, methods, metrics))
+            formatted.append(
+                _protect_numeric_header_cells(line.replace("method & ", " & ", 1), 1, methods, metrics, blocks)
+            )
             skip_next_dataset_header = True
         elif line.startswith(" & method & "):
             formatted.append(
-                _protect_numeric_header_cells(line.replace(" & method & ", " &  & ", 1), 2, methods, metrics)
+                _protect_numeric_header_cells(line.replace(" & method & ", " &  & ", 1), 2, methods, metrics, blocks)
             )
             skip_next_dataset_header = True
         elif skip_next_dataset_header and line.startswith("dataset & "):
@@ -1057,6 +1082,7 @@ def _protect_numeric_header_cells(
     index_columns: int,
     methods: list[str],
     metrics: tuple[str, ...],
+    blocks: list[int] | None = None,
 ) -> str:
     if " \\\\" not in line:
         return line
@@ -1068,15 +1094,22 @@ def _protect_numeric_header_cells(
         if cell and not cell.startswith("\\multicolumn"):
             cell = f"\\rotatebox{{90}}{{{cell}}}"
             cells[idx] = (
-                f"\\multicolumn{{1}}{{{_method_header_align(idx - index_columns, methods, metrics, _baseline_count(methods))}}}"
+                f"\\multicolumn{{1}}{{{_method_header_align(idx - index_columns, methods, metrics, _baseline_count(methods), blocks)}}}"
                 f"{{{cell}}}"
             )
     return " & ".join(cells) + " \\\\" + suffix
 
 
-def _method_header_align(position: int, methods: list[str], metrics: tuple[str, ...], baseline_count: int = 0) -> str:
+def _method_header_align(
+    position: int,
+    methods: list[str],
+    metrics: tuple[str, ...],
+    baseline_count: int = 0,
+    blocks: list[int] | None = None,
+) -> str:
     """Alignment of a method header cell: a vertical line after the last method of each metric and, when
-    ``baseline_count`` is positive and other methods follow, after the last baseline."""
+    ``baseline_count`` is positive and other methods follow, after the last baseline; with ``blocks`` (sizes of the
+    blocks of methods), after the last method of each block instead."""
     method_count = len(methods)
     if method_count == 0:
         return "c"
@@ -1088,6 +1121,8 @@ def _method_header_align(position: int, methods: list[str], metrics: tuple[str, 
 
     if is_last_method:
         return "c" if is_last_metric else "c|"
+    if blocks is not None:
+        return "c|" if method_index + 1 in np.cumsum(blocks)[:-1] else "c"
     if 0 < baseline_count < method_count and method_index == baseline_count - 1:
         return "c|"
     return "c"

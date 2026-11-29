@@ -1,3 +1,4 @@
+import re
 import unittest
 
 import numpy as np
@@ -50,6 +51,14 @@ class SqsKdeyTableTest(unittest.TestCase):
         self.assertEqual(len(_cells(latex)), 12)
         self.assertNotIn("Our methods", latex)
         self.assertNotIn("Baseline methods", latex)
+
+    def test_vertical_line_after_each_pair(self):
+        latex = sqs_kdey.results_latex(_frame(), show_std=False, dataset_order=["a"])
+        pair = main_tables.NUMERIC_COLUMN * 2
+        self.assertIn("\\begin{tabular}{ll" + "|".join([pair] * 6) + "}", latex)
+        header = next(line for line in latex.splitlines() if "\\rotatebox{90}" in line)
+        aligns = re.findall(r"\\multicolumn\{1\}\{(c\|?)\}", header)
+        self.assertEqual(aligns, ["c", "c|"] * 5 + ["c", "c"])
 
     def test_green_and_dagger_per_pair(self):
         latex = sqs_kdey.results_latex(_frame(), show_std=False, dataset_order=["a"])
