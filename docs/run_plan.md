@@ -2,7 +2,7 @@
 
 The queue of experiment runs on `bcuda`, in order. Each run starts only on the user's request (or chained to the previous one when the user asks so); the cards in `docs/work_plan.md` (Part III) hold the full log of each run. Estimates are rough ($\pm25\%$), from the timings in the run logs.
 
-Updated: 2026-11-29 10:40.
+Updated: 2026-11-29 11:10.
 
 | # | Card | Run | Methods | Status | Command | Estimate | Log (`~/uncawe-devel/output/runs/`) |
 |---|---|---|---|---|---|---|---|
@@ -13,7 +13,7 @@ Updated: 2026-11-29 10:40.
 | 4 | WP-36 | E5.5 | SQS-Hbs-KDEy  | done 16:45–22:10 (chained), exit 0, 105 tasks (the other 45 of the 150 stored on 2026-11-27, kept), no error | `make run-binform-e55 ARGS="--methods SQS-Hbs-KDEy"` | about 5.5 h | `binform-e55_20261128-164539.out` |
 | 5 | WP-36 | E4.4a | SQS-Hbs-KDEy | done 22:11–07:58 (chained), exit 0, 75/75 tasks, no error | `make run-target-size-e44a ARGS="--methods SQS-Hbs-KDEy"` | about 10 h | `target-size-e44a_20261128-221133.out` |
 | 6 | WP-36 | E4.4b | SQS-Hbs-KDEy | done 07:58–10:34 (chained), exit 0, 180/180 tasks, no error | `make run-target-size-e44b ARGS="--methods SQS-Hbs-KDEy"` | about 2.5 h | `target-size-e44b_20261129-075856.out` |
-| 7 | WP-36 | `main` (E6.2 with KDEy) | PQ-KDEy-rho0.1, -rho0.3, -rho0.5, -rho0.7, -rho0.9 | running since 10:35 (chained; 325 tasks, the others stored on 2026-11-26 and skipped; 17/325 at 10:36, no error) | `make run-main-classic ARGS="--methods PQ-KDEy-rho0.1 PQ-KDEy-rho0.3 PQ-KDEy-rho0.5 PQ-KDEy-rho0.7 PQ-KDEy-rho0.9"` | about 1 h (old cap-ml: fit of PQ-KDEy about 29 min per task on average, now about $35\times$ faster) | `main-classic_20261129-103515.out` |
+| 7 | WP-36 | `main` (E6.2 with KDEy) | PQ-KDEy-rho0.1, -rho0.3, -rho0.5, -rho0.7, -rho0.9 | done 10:35–11:09 (chained), exit 0, 325/325 tasks (the others stored on 2026-11-26), no error; 225 files (75 pairs × 3 metrics) for each $\rho$ | `make run-main-classic ARGS="--methods PQ-KDEy-rho0.1 PQ-KDEy-rho0.3 PQ-KDEy-rho0.5 PQ-KDEy-rho0.7 PQ-KDEy-rho0.9"` | about 1 h (old cap-ml: fit of PQ-KDEy about 29 min per task on average, now about $35\times$ faster) | `main-classic_20261129-103515.out` |
 | 8 | WP-34 | E5.5 | BayCAP-pop, BayCAP-sample, three priors each | queued | `make run-binform-e55 ARGS="--methods BayesCAP-tcal_uniform BayesCAP-tcal_centre BayesCAP-tcal_edge BayesCAP-real-tcal_uniform BayesCAP-real-tcal_centre BayesCAP-real-tcal_edge"` | about 16–17 h | — |
 | 9 | WP-34 | E4.4a | BayCAP-pop, BayCAP-sample | queued | `make run-target-size-e44a ARGS="--methods BayesCAP-tcal BayesCAP-real-tcal"` | about 4 h | — |
 | 10 | WP-34 | E4.4b | BayCAP-pop, BayCAP-sample | queued | `make run-target-size-e44b ARGS="--methods BayesCAP-tcal BayesCAP-real-tcal"` | about 7–8 h | — |
