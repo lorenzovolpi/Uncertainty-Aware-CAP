@@ -17,12 +17,12 @@ from uncawe.experiments.predist import (
     METHOD_NAME,
     PREDIQUANT_DISTANCE_FNS,
     RESULT_SCHEMA_VERSION,
-    THREE_CLASS_DATASETS,
     TestSample,
     main,
     parse_args,
     run,
 )
+from uncawe.experiments.predist_config import THREE_CLASS_DATASETS
 
 __all__ = [
     "DEFAULT_ACC_NAME",

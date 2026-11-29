@@ -166,11 +166,12 @@ class TestManifest(unittest.TestCase):
         from uncawe.plots import predist as predist_plots
 
         self.assertEqual(_make_experiments()["plot-predist"], paper.PREDIST.module)
+        self.assertEqual(paper.PREDIST.args, ("--quantifier", "kdey"))
         _, artefacts = paper.ITEMS["plot-predist"]
         expected = []
         for spec in predist_plots.PAPER_SAMPLES:
             dataset, classifier, sample_id = predist_plots.parse_sample(spec)
-            expected.append(f"plots/predist/{dataset}/vanilla_accuracy_{classifier}_PrediQuant_{sample_id:02d}")
+            expected.append(f"plots/predist/{dataset}/vanilla_accuracy_{classifier}_PrediQuant-KDEy_{sample_id:02d}")
         self.assertEqual([a.source for a in artefacts], expected)
         self.assertEqual(
             [a.paper_name() for a in artefacts],

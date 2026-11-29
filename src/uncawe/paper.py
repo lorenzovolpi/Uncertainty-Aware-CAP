@@ -33,6 +33,7 @@ from dataclasses import dataclass
 
 from uncawe import env
 from uncawe.config import get_acc_names
+from uncawe.experiments.predist_config import QUANTIFIERS as PREDIST_QUANTIFIERS
 from uncawe.tables.common import METHOD_LATEX_PREAMBLE
 
 PAPER_DIR = "paper"
@@ -131,7 +132,11 @@ TARGET_SIZE_SCORES = Command(
     ("--exclude-methods", "SQS-B", *SQS_KDEY, *E55_UNTEMPERED, *E44_TCAL_LEFT_OUT, *E55_DROPPED_REFERENCES),
 )
 # E6.1, three test bags of the distance diagnostic (user's decision of 2026-11-28; plots/predist.py:PAPER_SAMPLES)
-PREDIST = Command("plot-predist", "python -m uncawe.plots.predist")
+# with KDEy(MLP) as quantifier since 2026-11-29 (user's decision; PrediQuant-KDEy, run on the two pairs of the bags);
+# before, PACC(MLP), whose results are kept
+PREDIST_QUANTIFIER = "kdey"
+PREDIST_METHOD = PREDIST_QUANTIFIERS[PREDIST_QUANTIFIER][0]
+PREDIST = Command("plot-predist", "python -m uncawe.plots.predist", ("--quantifier", PREDIST_QUANTIFIER))
 # the tables whose CSV a figure reads, run before it (by --generate, also with --only): the per-pair CSV of E6.2 and
 # that of the E5.5 violins
 PQ_RHO_TABLES = Command("tables-pq-rho", "python -m uncawe.tables.pq_rho", ("--tables",))
@@ -224,7 +229,7 @@ ARTEFACTS = (
     *(
         Artefact(
             "figures",
-            f"plots/predist/{dataset}/vanilla_accuracy_LR_PrediQuant_{sample:02d}",
+            f"plots/predist/{dataset}/vanilla_accuracy_LR_{PREDIST_METHOD}_{sample:02d}",
             PREDIST,
             name=f"predist_{region}_{dataset}_LR_{sample:02d}",
         )

@@ -290,5 +290,14 @@ class PredistRedrawTest(unittest.TestCase):
         predist_plots.plt.close(fig)
 
 
+class EntryPointTest(unittest.TestCase):
+    def test_make_entry_point_imports(self):
+        # make run-predist runs python -m uncawe.predist; WP-36 broke its import of THREE_CLASS_DATASETS
+        import uncawe.predist as entry
+
+        self.assertIn("page_block", entry.THREE_CLASS_DATASETS)
+        self.assertTrue(callable(entry.main))
+
+
 if __name__ == "__main__":
     unittest.main()
