@@ -42,8 +42,9 @@ class SqsKdeyTableTest(unittest.TestCase):
         self.assertLessEqual(set(sqs_kdey.METHODS), set(get_method_names()))
         self.assertEqual(sqs_kdey.METHODS, ("SQS-H", "SQS-H-KDEy", "SQS-Hbs", "SQS-Hbs-KDEy", "PQ", "PQ-KDEy"))
         latex = sqs_kdey.results_latex(_frame(), show_std=False, dataset_order=["a"])
-        # the labels of tables/common.py: the KDEy versions plain, the PACC versions with -PACC (since 2026-11-29)
-        for label in ("\\sqsh{}-PACC", "\\sqshbs{}-PACC", "\\pq{}-PACC", "\\sqsh", "\\sqshbs", "\\pq"):
+        # an ablation table: both versions name their quantifier (user's decision of 2026-11-29)
+        self.assertEqual(set(sqs_kdey.LABELS), set(sqs_kdey.METHODS))
+        for label in sqs_kdey.LABELS.values():
             self.assertEqual(latex.count(f"\\rotatebox{{90}}{{{label}}}"), 2, label)
 
     def test_ae_and_w_side_by_side(self):
