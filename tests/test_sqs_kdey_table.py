@@ -1,0 +1,69 @@
+import unittest
+
+import numpy as np
+import pandas as pd
+
+from uncawe.experiments.methods import get_method_names
+from uncawe.tables import main as main_tables
+from uncawe.tables import sqs_kdey
+
+GREEN = main_tables._green_to_white_hex(1.0).lstrip("#").upper()
+
+
+def _frame(n_bags: int = 20) -> pd.DataFrame:
+    """One row (LR, a): SQS-H clearly better than SQS-H-KDEy, SQS-Hbs and SQS-Hbs-KDEy tied with SQS-Hbs-KDEy lower
+    on average, PQ-KDEy clearly better than PQ."""
+    rng = np.random.default_rng(0)
+    rows = []
+    for _ in range(n_bags):
+        base = rng.random() * 0.1
+        values = {
+            "SQS-H": base,
+            "SQS-H-KDEy": base + 0.05,
+            "SQS-Hbs": base + rng.random() * 0.001,
+            "SQS-Hbs-KDEy": base + rng.normal() * 0.001 + 0.0001,
+            "PQ": 0.3 + rng.random() * 0.01,
+            "PQ-KDEy": 0.2 + rng.random() * 0.01,
+        }
+        rows.extend(
+            {"classifier": "LR", "dataset": "a", "method": m, "acc_err": v, "winkler": v} for m, v in values.items()
+        )
+    return pd.DataFrame(rows)
+
+
+def _cells(latex: str) -> list[str]:
+    row = next(line for line in latex.splitlines() if line.startswith("LR & a & "))
+    return row.removesuffix(" \\\\").split(" & ")[2:]
+
+
+class SqsKdeyTableTest(unittest.TestCase):
+    def test_methods_and_labels(self):
+        self.assertLessEqual(set(sqs_kdey.METHODS), set(get_method_names()))
+        self.assertEqual(sqs_kdey.METHODS, ("SQS-H", "SQS-H-KDEy", "SQS-Hbs", "SQS-Hbs-KDEy", "PQ", "PQ-KDEy"))
+        latex = sqs_kdey.results_latex(_frame(), show_std=False, dataset_order=["a"])
+        for label in ("\\sqsh{}-PACC", "\\sqshbs{}-PACC", "\\pq{}-PACC", "\\sqsh{}-KDEy", "\\pq{}-KDEy"):
+            self.assertEqual(latex.count(f"\\rotatebox{{90}}{{{label}}}"), 2, label)
+
+    def test_ae_and_w_side_by_side(self):
+        latex = sqs_kdey.results_latex(_frame(), show_std=False, dataset_order=["a"])
+        self.assertIn("\\multicolumn{6}{c|}{$\\mathrm{AE}$} & \\multicolumn{6}{c}{$\\mathcal{W}$}", latex)
+        self.assertEqual(len(_cells(latex)), 12)
+
+    def test_bold_and_green_per_pair(self):
+        cells = _cells(sqs_kdey.results_latex(_frame(), show_std=False, dataset_order=["a"]))
+        green = [GREEN in cell for cell in cells]
+        bold = ["\\bfseries" in cell for cell in cells]
+        # per metric: SQS-H better (green, bold alone); SQS-Hbs tied (both bold, green on the lower mean only);
+        # PQ-KDEy better (green, bold alone)
+        expected_green = [True, False, False, True, False, True]
+        expected_bold = [True, False, True, True, False, True]
+        self.assertEqual(green, expected_green * 2)
+        self.assertEqual(bold, expected_bold * 2)
+
+    def test_wins_against_partner(self):
+        latex = sqs_kdey.results_latex(_frame(), show_std=False, dataset_order=["a"])
+        self.assertIn("Wins vs partner", latex)
+
+
+if __name__ == "__main__":
+    unittest.main()

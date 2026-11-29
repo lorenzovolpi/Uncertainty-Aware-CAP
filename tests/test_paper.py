@@ -35,8 +35,9 @@ class TestManifest(unittest.TestCase):
 
     def test_the_list(self):
         names = [a.paper_name() for a in paper.ARTEFACTS]
-        self.assertEqual(sum(a.kind == "tables" for a in paper.ARTEFACTS), 6 + 3 + 3 + 3 + 1)
+        self.assertEqual(sum(a.kind == "tables" for a in paper.ARTEFACTS), 6 + 3 + 3 + 3 + 1 + 3)
         self.assertIn("binary_classic_vanilla_accuracy.tex", names)
+        self.assertIn("sqs_kdey_classic_macro-F1.tex", names)
         self.assertIn("amplitude_vs_coverage", names)
         self.assertIn("amplitude_vs_coverage_zoom", names)
         self.assertIn("main_classic_macro-F1_rank.tex", names)
@@ -244,7 +245,10 @@ class TestCollect(unittest.TestCase):
         self.assertEqual(experiments["paper-tables"], "python -m uncawe.paper --generate --collect --kind tables")
         self.assertEqual(experiments["paper-plots"], "python -m uncawe.paper --generate --collect --kind figures")
         commands, artefacts = paper.kind_selection("tables")
-        self.assertEqual(commands, (paper.MAIN, paper.RANK, paper.TAU_SELECT, paper.COVERAGE_AMPLITUDE, paper.BINARY))
+        self.assertEqual(
+            commands,
+            (paper.MAIN, paper.RANK, paper.TAU_SELECT, paper.COVERAGE_AMPLITUDE, paper.BINARY, paper.SQS_KDEY_TABLE),
+        )
         self.assertTrue(all(a.kind == "tables" for a in artefacts))
         commands, artefacts = paper.kind_selection("figures")
         self.assertEqual(set(commands) | set(paper.kind_selection("tables")[0]), set(paper.COMMANDS))

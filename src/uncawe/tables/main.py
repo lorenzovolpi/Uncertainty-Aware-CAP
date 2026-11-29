@@ -408,22 +408,31 @@ def _cell_styles(
     sigmas: pd.DataFrame | None = None,
     groups: list[list[str]] | None = None,
     tied: pd.DataFrame | None = None,
+    group_colors: bool = False,
 ) -> pd.DataFrame:
     """The background colour of each cell (over the whole row) and the bold of the best value of each row, among all
     the methods or, with ``groups``, within each group of methods (a group with fewer than two values on a row has no
     bold there); with ``tied`` (cells not significantly different from the best, ``_significance_markers``), those
-    cells are in bold too (user's decision of 2026-11-27, in place of the $^\\dagger$ marks)."""
+    cells are in bold too (user's decision of 2026-11-27, in place of the $^\\dagger$ marks). With ``groups`` and
+    ``group_colors``, the colours are also per group: the best mean of each group full green (``MAIN_BEST_RGB``; all of
+    them on a tie), the others white (``tables/sqs_kdey.py``, user's decision of 2026-11-29)."""
     styles = pd.DataFrame("", index=mean.index, columns=mean.columns)
 
     for metric in metrics:
         metric_values = mean.xs(metric, axis=1, level="metric")
 
-        for dataset, values in metric_values.iterrows():
-            colors = _metric_colors(metric, values, dataset, sigma_zscores, sigmas)
+        if groups is not None and group_colors:
+            for group in groups:
+                _color_best(styles, metric_values, metric, group)
+        else:
+            for dataset, values in metric_values.iterrows():
+                colors = _metric_colors(metric, values, dataset, sigma_zscores, sigmas)
 
-            for method, color in colors.items():
-                if color:
-                    styles.loc[dataset, (method, metric)] = f"background-color: {color}; color: {_text_color(color)};"
+                for method, color in colors.items():
+                    if color:
+                        styles.loc[dataset, (method, metric)] = (
+                            f"background-color: {color}; color: {_text_color(color)};"
+                        )
 
         if groups is None:
             _bold_best(styles, metric_values, metric, list(metric_values.columns), min_values=1)
@@ -442,19 +451,41 @@ def _cell_styles(
     return styles
 
 
+def _best_mask(values: pd.DataFrame, metric: str, min_values: int) -> pd.DataFrame:
+    """On each row of ``values`` with at least ``min_values`` values, the cells equal to the best (all of them on a
+    tie)."""
+    best_values = values.min(axis=1) if LOWER_IS_BETTER[metric] else values.max(axis=1)
+    counts = values.notna().sum(axis=1)
+    mask = pd.DataFrame(False, index=values.index, columns=values.columns)
+    for row, best_value in best_values.items():
+        if pd.isna(best_value) or counts[row] < min_values:
+            continue
+        mask.loc[row] = np.isclose(values.loc[row].to_numpy(dtype=float), best_value)
+    return mask
+
+
+def _color_best(styles: pd.DataFrame, metric_values: pd.DataFrame, metric: str, methods: list[str]):
+    """Full green (``MAIN_BEST_RGB``) on the best value of ``metric`` among ``methods`` on each row where at least two
+    of them have a value; the other cells stay white."""
+    values = metric_values.reindex(columns=[m for m in methods if m in metric_values.columns])
+    if values.empty:
+        return
+    green = _green_to_white_hex(1.0)
+    mask = _best_mask(values, metric, min_values=2)
+    for row in mask.index:
+        for method in mask.columns[mask.loc[row].to_numpy()]:
+            styles.loc[row, (method, metric)] = f"background-color: {green}; color: {_text_color(green)};"
+
+
 def _bold_best(styles: pd.DataFrame, metric_values: pd.DataFrame, metric: str, methods: list[str], min_values: int):
     """Bold, on each row, the best value of ``metric`` among ``methods`` (all of them on a tie), where at least
     ``min_values`` of them have a value."""
     values = metric_values.reindex(columns=[m for m in methods if m in metric_values.columns])
     if values.empty:
         return
-    best_values = values.min(axis=1) if LOWER_IS_BETTER[metric] else values.max(axis=1)
-    counts = values.notna().sum(axis=1)
-    for row, best_value in best_values.items():
-        if pd.isna(best_value) or counts[row] < min_values:
-            continue
-        best_mask = np.isclose(values.loc[row].to_numpy(dtype=float), best_value)
-        for method in values.columns[best_mask]:
+    mask = _best_mask(values, metric, min_values)
+    for row in mask.index:
+        for method in mask.columns[mask.loc[row].to_numpy()]:
             styles.loc[row, (method, metric)] += " font-weight: bold;"
 
 
@@ -775,6 +806,8 @@ def _results_latex_table(
     methods: list[str] | None = None,
     wtl: bool = True,
     groups: list[list[str]] | None = None,
+    group_colors: bool = False,
+    labels: dict[str, str] | None = None,
 ) -> str:
     """LaTeX of a main table; the columns are the methods of the main tables plus ``include``, or ``methods`` in
     their order if given (``tables/ac_cbpe.py``), restricted to those with results in ``df``; ``wtl=False`` leaves out
@@ -784,7 +817,8 @@ def _results_latex_table(
     (lists of methods, user's request of 2026-11-27), the bold is computed within each group instead of over the whole
     row (e.g. the PACC and KDEy versions of each SQS method), and the rows of wins, ties and losses
     count, for each method of a group of two, the rows where it is significantly better than, not different from and
-    worse than the other one; colours and average ranks stay over the row."""
+    worse than the other one; colours and average ranks stay over the row, unless ``group_colors`` (the best of each
+    group full green, the others white). ``labels`` overrides ``METHOD_LATEX_LABELS`` in the header."""
     row_levels = _row_levels(df)
     stats = df.groupby(row_levels + ["method"], sort=False)[list(metrics)].agg(["mean", "std"])
     mean = stats.xs("mean", axis=1, level=1).unstack("method").swaplevel(0, 1, axis=1)
@@ -807,7 +841,9 @@ def _results_latex_table(
         for group in groups:
             significance_markers |= _significance_markers(df, row_levels, mean, group, metrics)
     sigma_zscores, sigmas = _metric_sigma_context(df, row_levels, mean, methods, metrics)
-    styles = _cell_styles(mean, metrics, sigma_zscores, sigmas, groups, tied=significance_markers)
+    styles = _cell_styles(
+        mean, metrics, sigma_zscores, sigmas, groups, tied=significance_markers, group_colors=group_colors
+    )
     # win/tie/loss against WTL_REFERENCE and average rank under the results (user's decision of 2026-11-24); with groups
     # of two methods, against the other method of the group (user's request of 2026-11-27)
     versus = None
@@ -818,7 +854,7 @@ def _results_latex_table(
     summary = _summary_lines(
         wtl, average_ranks(mean, methods, metrics), methods, metrics, len(row_levels), versus=versus
     )
-    return _render_latex_table(table, styles, methods, metrics, row_levels, summary)
+    return _render_latex_table(table, styles, methods, metrics, row_levels, summary, labels=labels)
 
 
 def _render_latex_table(
@@ -829,13 +865,14 @@ def _render_latex_table(
     row_levels: list[str],
     summary_lines: list[str] | None = None,
     numeric_columns: dict[str, str] | None = None,
+    labels: dict[str, str] | None = None,
 ) -> str:
     """LaTeX of a table with (method, metric) columns: metric groups, Baseline/Our methods row, rotated names; the
     ``summary_lines`` (in display column order) go between the results and the closing rule; ``numeric_columns``
     overrides the siunitx column of some metrics."""
     table = _to_display_column_order(table, methods, metrics)
     styles = _to_display_column_order(styles, methods, metrics)
-    latex_columns = _latex_display_columns(table.columns)
+    latex_columns = _latex_display_columns(table.columns, labels)
     table.columns = latex_columns
     styles.columns = latex_columns
 
@@ -987,12 +1024,14 @@ def _escape_latex_text(text: str) -> str:
     return text.replace("_", "\\_")
 
 
-def _latex_display_columns(columns: pd.Index) -> pd.Index:
+def _latex_display_columns(columns: pd.Index, labels: dict[str, str] | None = None) -> pd.Index:
     if isinstance(columns, pd.MultiIndex):
         return pd.MultiIndex.from_tuples(
             (
                 tuple(
-                    _latex_display_column_value(value, columns.names[level]) if isinstance(value, str) else value
+                    _latex_display_column_value(value, columns.names[level], labels)
+                    if isinstance(value, str)
+                    else value
                     for level, value in enumerate(col)
                 )
                 for col in columns
@@ -1003,11 +1042,11 @@ def _latex_display_columns(columns: pd.Index) -> pd.Index:
     return _escape_latex_columns(columns)
 
 
-def _latex_display_column_value(value: str, level_name: str | None) -> str:
+def _latex_display_column_value(value: str, level_name: str | None, labels: dict[str, str] | None = None) -> str:
     if level_name == "metric":
         return metrics_map.get(value, _escape_latex_text(value))
     if level_name == "method":
-        return _escape_latex_text(METHOD_LATEX_LABELS.get(value, value))
+        return _escape_latex_text({**METHOD_LATEX_LABELS, **(labels or {})}.get(value, value))
     return _escape_latex_text(value)
 
 

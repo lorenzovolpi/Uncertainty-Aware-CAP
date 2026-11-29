@@ -84,6 +84,8 @@ COVERAGE_AMPLITUDE = Command(
 )
 # the binary datasets only: DoC, QuAcc, LEAP, AC, CBPE and BayCAP-KDEy (user's request of 2026-11-26)
 BINARY = Command("tables-binary", "python -m uncawe.tables.binary --classic", ("--tables", "--no-std"))
+# the SQS methods with PACC and with KDEy, pair by pair (user's decision of 2026-11-29)
+SQS_KDEY_TABLE = Command("tables-sqs-kdey", "python -m uncawe.tables.sqs_kdey --classic", ("--tables", "--no-std"))
 AVC = Command("plot-avc", "python -m uncawe.plots.amplitude_vs_coverage --domain classic")
 # SQS-B left out of the shift profile, the violins of E5.5 and the figures of E4.4 (user's decision of 2026-11-25)
 SHIFT_PROFILE = Command(
@@ -143,6 +145,7 @@ COMMANDS = (
     TAU_SELECT,
     COVERAGE_AMPLITUDE,
     BINARY,
+    SQS_KDEY_TABLE,
     AVC,
     SHIFT_PROFILE,
     BINFORM_SIDE_PRIOR,
@@ -177,6 +180,8 @@ ARTEFACTS = (
     ),
     # the binary datasets only, vanilla accuracy only (AC and CBPE estimate no other measure)
     Artefact("tables", "tables/binary/tabular/binary_classic_vanilla_accuracy.tex", BINARY),
+    # the SQS methods with PACC and with KDEy: one tabular per accuracy measure, AE and W side by side
+    *(Artefact("tables", f"tables/sqs_kdey/tabular/sqs_kdey_classic_{acc}.tex", SQS_KDEY_TABLE) for acc in ACC_NAMES),
     # coverage vs amplitude: linear axes and axes zoomed on the nominal values (user's decision of 2026-11-25)
     Artefact("figures", "plots/main/amplitude_vs_coverage/classic_vanilla_accuracy", AVC, name="amplitude_vs_coverage"),
     Artefact(
