@@ -821,11 +821,14 @@ def _summary_lines(
     reference: str = WTL_REFERENCE,
     versus: str | None = None,
     bold: bool = True,
+    color_best: bool = False,
 ) -> list[str]:
     """The rows under the results: the numbers of wins, ties and losses against ``reference`` (if computed), one row
     each (user's decision of 2026-11-24), and the average rank, the best of each metric in bold. The cells are braced,
     so that the siunitx columns print them as text. ``versus`` replaces the name of the reference in the row labels
-    (e.g. "partner" for :func:`group_win_tie_loss`); ``bold=False`` leaves the best average rank plain."""
+    (e.g. "partner" for :func:`group_win_tie_loss`); ``bold=False`` leaves the best average rank plain;
+    ``color_best`` fills the best average rank of each metric with full green (``MAIN_BEST_RGB``, all of them on a tie;
+    ``tables/sqs_kdey.py``, user's decision of 2026-11-29)."""
     lines = ["\\midrule"]
     if wtl is not None:
         label = versus if versus is not None else METHOD_LATEX_LABELS.get(reference, reference)
@@ -844,8 +847,10 @@ def _summary_lines(
         for value in values:
             if not np.isfinite(value):
                 cells.append("{--}")
-            elif bold and np.isclose(value, best):
-                cells.append(f"{{\\bfseries {value:.2f}}}")
+            elif np.isclose(value, best) and (bold or color_best):
+                color = f"\\cellcolor[HTML]{{{_green_to_white_hex(1.0).lstrip('#').upper()}}}" if color_best else ""
+                weight = "\\bfseries " if bold else ""
+                cells.append(f"{{{color}{weight}{value:.2f}}}")
             else:
                 cells.append(f"{{{value:.2f}}}")
     lines.append(" & ".join(cells) + " \\\\")
@@ -866,6 +871,7 @@ def _results_latex_table(
     family_header: bool = True,
     tied_mark: str = "bold",
     group_lines: bool = False,
+    color_best_rank: bool = False,
 ) -> str:
     """LaTeX of a main table; the columns are the methods of the main tables plus ``include``, or ``methods`` in
     their order if given (``tables/ac_cbpe.py``), restricted to those with results in ``df``; ``wtl=False`` leaves out
@@ -881,7 +887,8 @@ def _results_latex_table(
     ``tied_mark="dagger"``: no bold; instead ``DAGGER_MARK`` after the values not significantly different from the
     best (of the row or of their group) and after that best too (``tables/sqs_kdey.py``; user's decision of
     2026-11-29, before the same day the best was unmarked). ``group_lines``: a vertical line after each group of
-    methods instead of after the baselines (``tables/sqs_kdey.py``)."""
+    methods instead of after the baselines (``tables/sqs_kdey.py``); ``color_best_rank``: the best average rank of each
+    metric in full green."""
     if tied_mark not in TIED_MARKS:
         raise ValueError(f"tied_mark must be one of {TIED_MARKS}, not {tied_mark!r}")
     row_levels = _row_levels(df)
@@ -934,6 +941,7 @@ def _results_latex_table(
         len(row_levels),
         versus=versus,
         bold=tied_mark == "bold",
+        color_best=color_best_rank,
     )
     blocks = None
     if group_lines and groups is not None:
