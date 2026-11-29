@@ -3,8 +3,10 @@ decision, ``docs/paper.md``).
 
 Columns: AE and the Winkler score $\mathcal W$ at $\alpha=0.05$ side by side, each with the pairs of ``PAIRS`` in the
 order of the main table: SQS-H, SQS-H$_\text{bs}$ and SQS-S, each with PACC (``SQS-H``, ``SQS-Hbs``, ``PQ``, the default
-versions) and with KDEy (``SQS-H-KDEy``, ``SQS-Hbs-KDEy``, ``PQ-KDEy``). Unlike the other tables, the PACC versions name
-their quantifier (``LABELS``: SQS-H-PACC, SQS-H$_\text{bs}$-PACC, SQS-S-PACC; user's decision of 2026-11-29). Rows:
+versions until 2026-11-28) and with KDEy (``SQS-H-KDEy``, ``SQS-Hbs-KDEy``, ``PQ-KDEy``, the default versions since
+2026-11-29). The labels are those of ``tables/common.py``: the KDEy versions plain, the PACC versions with their
+quantifier (SQS-H-PACC, SQS-H$_\text{bs}$-PACC, SQS-S-PACC; user's decision of 2026-11-29; earlier on 2026-11-29 this
+table set the PACC labels itself, next to KDEy labels with -KDEy). Rows:
 classifier and dataset of ``main``; cells: the mean over the bags (and, without ``--no-std``, the standard deviation).
 
 Everything is decided within each pair (user's decisions of 2026-11-29): in full green (``main.MAIN_BEST_RGB``) the
@@ -35,8 +37,6 @@ TABLE_NAME = "sqs_kdey"
 # (PACC version, KDEy version), in the order of the main table
 PAIRS = (("SQS-H", "SQS-H-KDEy"), ("SQS-Hbs", "SQS-Hbs-KDEy"), ("PQ", "PQ-KDEy"))
 METHODS = tuple(method for pair in PAIRS for method in pair)
-# the PACC versions with their quantifier (the KDEy versions keep the labels of tables/common.py)
-LABELS = {"SQS-H": "\\sqsh{}-PACC", "SQS-Hbs": "\\sqshbs{}-PACC", "PQ": "\\pq{}-PACC"}
 
 
 def table_dir(path: str | None = None) -> str:
@@ -57,7 +57,6 @@ def results_latex(df, metrics=main_tables.METRICS, show_std: bool = True, datase
         methods=list(METHODS),
         groups=[list(pair) for pair in PAIRS],
         group_colors=True,
-        labels=LABELS,
         family_header=False,
         tied_mark="dagger",
         group_lines=True,

@@ -135,9 +135,9 @@ class LayoutTest(unittest.TestCase):
         self.assertEqual(
             avc.facet_layout(avc.PLOT_COLUMNS),
             [
-                "DoC", "SQS-H", "BayesCAP-tcal",
-                "QuAcc_NxN", "SQS-Hbs", "BayesCAP-real-tcal",
-                "O-LEAP", "PQ", "BayesCAP-Hf-real-tcal",
+                "DoC", "SQS-H-KDEy", "BayesCAP-tcal",
+                "QuAcc_NxN", "SQS-Hbs-KDEy", "BayesCAP-real-tcal",
+                "O-LEAP", "PQ-KDEy", "BayesCAP-Hf-real-tcal",
                 "AC-LSB", None, "BayCAP-KDEy-h-inst-cb-tcal-keep",
             ],
         )  # fmt: skip

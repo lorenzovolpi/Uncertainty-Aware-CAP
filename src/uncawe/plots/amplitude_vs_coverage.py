@@ -66,7 +66,8 @@ PLOT_NAME = "amplitude_vs_coverage"
 # BayesCAP-Hf-real, BayCAP-KDEy-h-real and BayCAP-KDEy-mlp-real
 PLOT_COLUMNS = (
     ("DoC", "QuAcc_NxN", "O-LEAP", "AC-LSB"),
-    ("SQS-H", "SQS-Hbs", "PQ"),
+    # the SQS methods with KDEy since 2026-11-29 (user's decision; with PACC before), as in MAIN_METHODS
+    ("SQS-H-KDEy", "SQS-Hbs-KDEy", "PQ-KDEy"),
     ("BayesCAP-tcal", "BayesCAP-real-tcal", "BayesCAP-Hf-real-tcal", "BayCAP-KDEy-h-inst-cb-tcal-keep"),
 )
 PLOT_METHODS = [method for column in PLOT_COLUMNS for method in column]

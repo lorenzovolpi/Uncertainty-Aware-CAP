@@ -83,30 +83,31 @@ class SqsKdeyMethodsTest(unittest.TestCase):
 
 class SqsKdeyTablesTest(unittest.TestCase):
     def test_defaults_of_tables_and_plots(self):
-        # the PACC versions are the defaults again since 2026-11-27 (user's decision; the KDEy ones on 2026-11-26)
+        # the KDEy versions are the defaults since 2026-11-29 (user's decision; also on 2026-11-26, the PACC ones from
+        # 2026-11-27 to 2026-11-28)
         for kdey, pacc in em.SQS_KDEY_VARIANTS.items():
             with self.subTest(method=kdey):
-                self.assertIn(pacc, main_tables.MAIN_METHODS)
-                self.assertNotIn(kdey, main_tables.MAIN_METHODS)
-                self.assertIn(kdey, main_tables.EXCLUDED_METHODS)
-                self.assertIn(pacc, plots_common.DEFAULT_METHODS)
-                self.assertNotIn(kdey, plots_common.DEFAULT_METHODS)
-                self.assertIn(pacc, error_split.METHODS)
-        self.assertIn("SQS-Hbs", shift_profile.DEFAULT_METHODS)
-        self.assertNotIn("SQS-Hbs-KDEy", shift_profile.DEFAULT_METHODS)
+                self.assertIn(kdey, main_tables.MAIN_METHODS)
+                self.assertNotIn(pacc, main_tables.MAIN_METHODS)
+                self.assertIn(pacc, main_tables.EXCLUDED_METHODS)
+                self.assertIn(kdey, plots_common.DEFAULT_METHODS)
+                self.assertNotIn(pacc, plots_common.DEFAULT_METHODS)
+                self.assertIn(kdey, error_split.METHODS)
+        self.assertIn("SQS-Hbs-KDEy", shift_profile.DEFAULT_METHODS)
+        self.assertNotIn("SQS-Hbs", shift_profile.DEFAULT_METHODS)
 
     def test_labels_mark_the_default(self):
-        # the default (PACC) versions get the plain labels, the KDEy versions name their quantifier
-        self.assertEqual(METHOD_LATEX_LABELS["SQS-H"], "\\sqsh")
-        self.assertEqual(METHOD_LATEX_LABELS["SQS-Hbs"], "\\sqshbs")
-        self.assertEqual(METHOD_LATEX_LABELS["PQ"], "\\pq")
-        for kdey in KDEY:
-            self.assertTrue(METHOD_LATEX_LABELS[kdey].endswith("-KDEy"))
-            self.assertTrue(plots_common.METHOD_PLOT_LABELS[kdey].endswith("-KDEy"))
-            self.assertTrue(error_split.SHORT_LABELS[kdey].endswith("-KDEy"))
-            self.assertTrue(ts_tables.SHORT_LABELS[kdey].endswith("-KDEy"))
-        self.assertEqual(plots_common.METHOD_PLOT_LABELS["PQ"], "SQS-S")
-        self.assertEqual(plots_common.METHOD_PLOT_LABELS["SQS-H"], "SQS-H")
+        # the default (KDEy) versions get the plain labels, the PACC versions name their quantifier
+        self.assertEqual(METHOD_LATEX_LABELS["SQS-H-KDEy"], "\\sqsh")
+        self.assertEqual(METHOD_LATEX_LABELS["SQS-Hbs-KDEy"], "\\sqshbs")
+        self.assertEqual(METHOD_LATEX_LABELS["PQ-KDEy"], "\\pq")
+        for pacc in PACC_METHODS:
+            self.assertTrue(METHOD_LATEX_LABELS[pacc].endswith("-PACC"))
+            self.assertTrue(plots_common.METHOD_PLOT_LABELS[pacc].endswith("-PACC"))
+            self.assertTrue(error_split.SHORT_LABELS[pacc].endswith("-PACC"))
+            self.assertTrue(ts_tables.SHORT_LABELS[pacc].endswith("-PACC"))
+        self.assertEqual(plots_common.METHOD_PLOT_LABELS["PQ-KDEy"], "SQS-S")
+        self.assertEqual(plots_common.METHOD_PLOT_LABELS["SQS-H-KDEy"], "SQS-H")
         for name in (*KDEY, *PACC_METHODS):
             with self.subTest(method=name):
                 self.assertIn(name, plots_common.METHOD_COLORS)

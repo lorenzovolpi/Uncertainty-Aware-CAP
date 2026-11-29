@@ -72,7 +72,8 @@ Y_LABELS = {"acc_err": "AE (log scale)", "winkler": "Winkler score (log scale)"}
 # BayesCAP-Hf-real-tcal and BayCAP-KDEy-h-inst-cb-tcal-keep, with the colours of the methods they replace
 # SQS-Hbs with PACC as quantifier (user's decision of 2026-11-27, after card WP-36; on 2026-11-26 its KDEy version of card WP-36)
 # AC (AC-LSB) in place of LEAP (O-LEAP), with its colour (user's decision of 2026-11-28)
-DEFAULT_METHODS = ("AC-LSB", "SQS-Hbs", "SQS-B", "BayesCAP-Hf-real-tcal", "BayCAP-KDEy-h-inst-cb-tcal-keep")
+# SQS-Hbs with KDEy again since 2026-11-29 (user's decision), with the colour of the paper
+DEFAULT_METHODS = ("AC-LSB", "SQS-Hbs-KDEy", "SQS-B", "BayesCAP-Hf-real-tcal", "BayCAP-KDEy-h-inst-cb-tcal-keep")
 # the shared colours of plots/common.py since 2026-11-28 (user's decision: the same colour for a method in every figure
 # of the paper); from 2026-11-21 this figure had its own (SHIFT_PROFILE_COLORS), which became the shared ones
 # groups of the number of classes K, as (lower, upper) bounds, upper None for no bound
