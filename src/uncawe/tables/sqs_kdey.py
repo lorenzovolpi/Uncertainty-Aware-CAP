@@ -11,7 +11,7 @@ Everything is decided within each pair (user's decision of 2026-11-29): in bold 
 two-sided Wilcoxon signed-rank test of the paired per-bag scores at ``main.WILCOXON_ALPHA`` finds no significant
 difference (both in bold then); in full green (``main.MAIN_BEST_RGB``) the better mean, the partner white. Under the
 results, the numbers of rows where each method wins, ties and loses against its partner (same test) and the average
-rank over the six methods. Every method targets the realised table of the bag and is scored against it (``true_cts``).
+rank over the six methods. No row of "Our methods" over the columns (user's decision of 2026-11-29). Every method targets the realised table of the bag and is scored against it (``true_cts``).
 
 Output: ``<OUT_DIR>/uncawe/tables/sqs_kdey/`` (``tabular/sqs_kdey_classic_<acc>.tex``, one per accuracy measure, and
 the document ``sqs_kdey_classic.tex``). ``make run-tables-sqs-kdey ARGS="--tables --no-std"`` (the paper version) or
@@ -55,6 +55,7 @@ def results_latex(df, metrics=main_tables.METRICS, show_std: bool = True, datase
         groups=[list(pair) for pair in PAIRS],
         group_colors=True,
         labels=LABELS,
+        family_header=False,
     )
 
 

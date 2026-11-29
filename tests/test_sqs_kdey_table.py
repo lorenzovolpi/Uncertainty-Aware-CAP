@@ -48,6 +48,8 @@ class SqsKdeyTableTest(unittest.TestCase):
         latex = sqs_kdey.results_latex(_frame(), show_std=False, dataset_order=["a"])
         self.assertIn("\\multicolumn{6}{c|}{$\\mathrm{AE}$} & \\multicolumn{6}{c}{$\\mathcal{W}$}", latex)
         self.assertEqual(len(_cells(latex)), 12)
+        self.assertNotIn("Our methods", latex)
+        self.assertNotIn("Baseline methods", latex)
 
     def test_bold_and_green_per_pair(self):
         cells = _cells(sqs_kdey.results_latex(_frame(), show_std=False, dataset_order=["a"]))

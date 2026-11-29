@@ -808,6 +808,7 @@ def _results_latex_table(
     groups: list[list[str]] | None = None,
     group_colors: bool = False,
     labels: dict[str, str] | None = None,
+    family_header: bool = True,
 ) -> str:
     """LaTeX of a main table; the columns are the methods of the main tables plus ``include``, or ``methods`` in
     their order if given (``tables/ac_cbpe.py``), restricted to those with results in ``df``; ``wtl=False`` leaves out
@@ -818,7 +819,8 @@ def _results_latex_table(
     row (e.g. the PACC and KDEy versions of each SQS method), and the rows of wins, ties and losses
     count, for each method of a group of two, the rows where it is significantly better than, not different from and
     worse than the other one; colours and average ranks stay over the row, unless ``group_colors`` (the best of each
-    group full green, the others white). ``labels`` overrides ``METHOD_LATEX_LABELS`` in the header."""
+    group full green, the others white). ``labels`` overrides ``METHOD_LATEX_LABELS`` in the header;
+    ``family_header=False`` leaves out the row of "Baseline methods" and "Our methods" (``tables/sqs_kdey.py``)."""
     row_levels = _row_levels(df)
     stats = df.groupby(row_levels + ["method"], sort=False)[list(metrics)].agg(["mean", "std"])
     mean = stats.xs("mean", axis=1, level=1).unstack("method").swaplevel(0, 1, axis=1)
@@ -854,7 +856,9 @@ def _results_latex_table(
     summary = _summary_lines(
         wtl, average_ranks(mean, methods, metrics), methods, metrics, len(row_levels), versus=versus
     )
-    return _render_latex_table(table, styles, methods, metrics, row_levels, summary, labels=labels)
+    return _render_latex_table(
+        table, styles, methods, metrics, row_levels, summary, labels=labels, family_header=family_header
+    )
 
 
 def _render_latex_table(
@@ -866,6 +870,7 @@ def _render_latex_table(
     summary_lines: list[str] | None = None,
     numeric_columns: dict[str, str] | None = None,
     labels: dict[str, str] | None = None,
+    family_header: bool = True,
 ) -> str:
     """LaTeX of a table with (method, metric) columns: metric groups, Baseline/Our methods row, rotated names; the
     ``summary_lines`` (in display column order) go between the results and the closing rule; ``numeric_columns``
@@ -884,7 +889,7 @@ def _render_latex_table(
         convert_css=True,
     )
     # the metric name also over a single metric, as in the rank tables (one main table per metric since 2026-11-27)
-    latex = _hide_latex_header_names(latex, methods, metrics, show_metric_names=True)
+    latex = _hide_latex_header_names(latex, methods, metrics, show_metric_names=True, family_header=family_header)
     if summary_lines:
         head, tail = latex.rsplit("\\bottomrule", 1)
         latex = head + "\n".join(summary_lines) + "\n\\bottomrule" + tail
@@ -896,6 +901,7 @@ def _hide_latex_header_names(
     methods: list[str],
     metrics: tuple[str, ...],
     show_metric_names: bool = True,
+    family_header: bool = True,
 ) -> str:
     lines = latex.splitlines()
     formatted = []
@@ -906,8 +912,9 @@ def _hide_latex_header_names(
             if show_metric_names:
                 formatted.append(_format_metric_header_separators(line.replace("metric & ", " & ", 1), len(metrics)))
                 formatted.append(_metric_cmidrules(1, len(methods), len(metrics)))
-                formatted.append(_method_family_header_line(1, methods, metrics))
-                formatted.append(_metric_cmidrules(1, len(methods), len(metrics)))
+                if family_header:
+                    formatted.append(_method_family_header_line(1, methods, metrics))
+                    formatted.append(_metric_cmidrules(1, len(methods), len(metrics)))
             skip_next_dataset_header = False
         elif line.startswith(" & metric & "):
             if show_metric_names:
@@ -915,8 +922,9 @@ def _hide_latex_header_names(
                     _format_metric_header_separators(line.replace(" & metric & ", " &  & ", 1), len(metrics))
                 )
                 formatted.append(_metric_cmidrules(2, len(methods), len(metrics)))
-                formatted.append(_method_family_header_line(2, methods, metrics))
-                formatted.append(_metric_cmidrules(2, len(methods), len(metrics)))
+                if family_header:
+                    formatted.append(_method_family_header_line(2, methods, metrics))
+                    formatted.append(_metric_cmidrules(2, len(methods), len(metrics)))
             skip_next_dataset_header = False
         elif line.startswith("method & "):
             formatted.append(_protect_numeric_header_cells(line.replace("method & ", " & ", 1), 1, methods, metrics))
