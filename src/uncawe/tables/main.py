@@ -236,7 +236,9 @@ def _baseline_count(methods: list[str]) -> int:
     return count
 
 
-NUMERIC_COLUMN = "S[table-format=1.3,table-align-text-post=false]"
+# detect-weight: siunitx prints \bfseries cells in bold only when it detects the weight; set in the column, so that the
+# tabulars need no \sisetup in the document that inputs them (the paper; user's report of 2026-11-29)
+NUMERIC_COLUMN = "S[table-format=1.3,table-align-text-post=false,detect-weight=true]"
 
 
 def _latex_column_format(

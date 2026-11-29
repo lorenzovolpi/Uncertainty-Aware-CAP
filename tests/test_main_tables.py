@@ -14,7 +14,7 @@ N = len(METHODS)
 # the baselines: DoC, QuAcc, LEAP and, since 2026-11-26, AC-LSB (the default AC)
 B = 4
 OURS = N - B
-NUMERIC = "S[table-format=1.3,table-align-text-post=false]"
+NUMERIC = "S[table-format=1.3,table-align-text-post=false,detect-weight=true]"
 
 
 class TestMainTableHeader(unittest.TestCase):
