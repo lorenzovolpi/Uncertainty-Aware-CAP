@@ -13,7 +13,8 @@ test of the paired per-bag scores at ``main.WILCOXON_ALPHA`` finds no significan
 2026-11-29; before, on the partner only); no bold (until
 the second decision of 2026-11-29, the better mean and a tied partner in bold). Under the results, the numbers of rows
 where each method wins, ties and loses against its partner (same test) and the average rank over the six methods (not
-in bold), the best of each metric in full green (user's decision of 2026-11-29). A vertical line after each pair (user's decision of 2026-11-29). No row of "Our methods" over the columns (user's decision of 2026-11-29). Every method targets the realised table of the bag and is scored against it (``true_cts``).
+in bold), the better of each pair in full green, per metric (user's decision of 2026-11-29; first, the best of the
+six). A vertical line after each pair (user's decision of 2026-11-29). No row of "Our methods" over the columns (user's decision of 2026-11-29). Every method targets the realised table of the bag and is scored against it (``true_cts``).
 
 Output: ``<OUT_DIR>/uncawe/tables/sqs_kdey/`` (``tabular/sqs_kdey_classic_<acc>.tex``, one per accuracy measure, and
 the document ``sqs_kdey_classic.tex``). ``make run-tables-sqs-kdey ARGS="--tables --no-std"`` (the paper version) or

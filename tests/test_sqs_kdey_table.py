@@ -77,8 +77,8 @@ class SqsKdeyTableTest(unittest.TestCase):
         latex = sqs_kdey.results_latex(_frame(), show_std=False, dataset_order=["a"])
         row = next(line for line in latex.splitlines() if "Avg.\\ rank" in line)
         cells = row.removesuffix(" \\\\").split(" & ")[1:]
-        # SQS-H is the best of the six on both metrics
-        self.assertEqual([GREEN in cell for cell in cells], [True, False, False, False, False, False] * 2)
+        # the better of each pair: SQS-H (1 against 4), SQS-Hbs-KDEy (2 against 3), PQ-KDEy (5 against 6)
+        self.assertEqual([GREEN in cell for cell in cells], [True, False, False, True, False, True] * 2)
         self.assertNotIn("\\bfseries", row)
 
     def test_wins_against_partner(self):

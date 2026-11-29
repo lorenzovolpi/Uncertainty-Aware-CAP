@@ -812,6 +812,14 @@ def average_ranks(mean: pd.DataFrame, methods: list[str], metrics: tuple[str, ..
     return ranks
 
 
+def _lowest(values: dict[str, float], methods: list[str]) -> set[str]:
+    """The methods of ``methods`` with the lowest finite value of ``values`` (all of them on a tie)."""
+    finite = [values[m] for m in methods if np.isfinite(values[m])]
+    if not finite:
+        return set()
+    return {m for m in methods if np.isfinite(values[m]) and np.isclose(values[m], min(finite))}
+
+
 def _summary_lines(
     wtl: dict[tuple[str, str], tuple[int, int, int]] | None,
     ranks: dict[tuple[str, str], float],
@@ -822,13 +830,15 @@ def _summary_lines(
     versus: str | None = None,
     bold: bool = True,
     color_best: bool = False,
+    color_groups: list[list[str]] | None = None,
 ) -> list[str]:
     """The rows under the results: the numbers of wins, ties and losses against ``reference`` (if computed), one row
     each (user's decision of 2026-11-24), and the average rank, the best of each metric in bold. The cells are braced,
     so that the siunitx columns print them as text. ``versus`` replaces the name of the reference in the row labels
     (e.g. "partner" for :func:`group_win_tie_loss`); ``bold=False`` leaves the best average rank plain;
-    ``color_best`` fills the best average rank of each metric with full green (``MAIN_BEST_RGB``, all of them on a tie;
-    ``tables/sqs_kdey.py``, user's decision of 2026-11-29)."""
+    ``color_best`` fills the best average rank of each metric with full green (``MAIN_BEST_RGB``, all of them on a tie),
+    or, with ``color_groups``, the best within each group of methods (``tables/sqs_kdey.py``, user's decisions of
+    2026-11-29)."""
     lines = ["\\midrule"]
     if wtl is not None:
         label = versus if versus is not None else METHOD_LATEX_LABELS.get(reference, reference)
@@ -840,19 +850,21 @@ def _summary_lines(
                     cells.append("{--}" if counts is None else f"{{{counts[position]}}}")
             lines.append(" & ".join(cells) + " \\\\")
     cells = [f"\\multicolumn{{{index_columns}}}{{l}}{{Avg.\\ rank}}"]
+    green = f"\\cellcolor[HTML]{{{_green_to_white_hex(1.0).lstrip('#').upper()}}}"
     for metric in metrics:
-        values = [ranks[(method, metric)] for method in methods]
-        finite = [v for v in values if np.isfinite(v)]
-        best = min(finite) if finite else np.nan
-        for value in values:
+        values = {method: ranks[(method, metric)] for method in methods}
+        bold_best = _lowest(values, methods)
+        colored = set()
+        for group in color_groups if color_groups is not None else [methods]:
+            colored |= _lowest(values, [m for m in group if m in values])
+        for method in methods:
+            value = values[method]
             if not np.isfinite(value):
                 cells.append("{--}")
-            elif np.isclose(value, best) and (bold or color_best):
-                color = f"\\cellcolor[HTML]{{{_green_to_white_hex(1.0).lstrip('#').upper()}}}" if color_best else ""
-                weight = "\\bfseries " if bold else ""
-                cells.append(f"{{{color}{weight}{value:.2f}}}")
-            else:
-                cells.append(f"{{{value:.2f}}}")
+                continue
+            color = green if color_best and method in colored else ""
+            weight = "\\bfseries " if bold and method in bold_best else ""
+            cells.append(f"{{{color}{weight}{value:.2f}}}")
     lines.append(" & ".join(cells) + " \\\\")
     return lines
 
@@ -888,7 +900,7 @@ def _results_latex_table(
     best (of the row or of their group) and after that best too (``tables/sqs_kdey.py``; user's decision of
     2026-11-29, before the same day the best was unmarked). ``group_lines``: a vertical line after each group of
     methods instead of after the baselines (``tables/sqs_kdey.py``); ``color_best_rank``: the best average rank of each
-    metric in full green."""
+    metric in full green, within each group with ``groups``."""
     if tied_mark not in TIED_MARKS:
         raise ValueError(f"tied_mark must be one of {TIED_MARKS}, not {tied_mark!r}")
     row_levels = _row_levels(df)
@@ -942,6 +954,7 @@ def _results_latex_table(
         versus=versus,
         bold=tied_mark == "bold",
         color_best=color_best_rank,
+        color_groups=groups,
     )
     blocks = None
     if group_lines and groups is not None:
