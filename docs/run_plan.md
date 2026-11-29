@@ -2,7 +2,7 @@
 
 The queue of experiment runs on `bcuda`, in order. Each run starts only on the user's request (or chained to the previous one when the user asks so); the cards in `docs/work_plan.md` (Part III) hold the full log of each run. Estimates are rough ($\pm25\%$), from the timings in the run logs.
 
-Updated: 2026-11-28 22:30.
+Updated: 2026-11-29 01:40.
 
 | # | Card | Run | Methods | Status | Command | Estimate | Log (`~/uncawe-devel/output/runs/`) |
 |---|---|---|---|---|---|---|---|
@@ -13,14 +13,15 @@ Updated: 2026-11-28 22:30.
 | 4 | WP-36 | E5.5 | SQS-Hbs-KDEy  | done 16:45–22:10 (chained), exit 0, 105 tasks (the other 45 of the 150 stored on 2026-11-27, kept), no error | `make run-binform-e55 ARGS="--methods SQS-Hbs-KDEy"` | about 5.5 h | `binform-e55_20261128-164539.out` |
 | 5 | WP-36 | E4.4a | SQS-Hbs-KDEy | running since 22:11 (chained; 44/75 at 22:24, no error) | `make run-target-size-e44a ARGS="--methods SQS-Hbs-KDEy"` | under 2–5 h | `target-size-e44a_20261128-221133.out` |
 | 6 | WP-36 | E4.4b | SQS-Hbs-KDEy | chained: starts when run 5 ends (exit 0), from a clean worktree at `devel` | `make run-target-size-e44b ARGS="--methods SQS-Hbs-KDEy"` | under 1–2 h | — |
-| 7 | WP-34 | E5.5 | BayCAP-pop, BayCAP-sample, three priors each | queued | `make run-binform-e55 ARGS="--methods BayesCAP-tcal_uniform BayesCAP-tcal_centre BayesCAP-tcal_edge BayesCAP-real-tcal_uniform BayesCAP-real-tcal_centre BayesCAP-real-tcal_edge"` | about 16–17 h | — |
-| 8 | WP-34 | E4.4a | BayCAP-pop, BayCAP-sample | queued | `make run-target-size-e44a ARGS="--methods BayesCAP-tcal BayesCAP-real-tcal"` | about 4 h | — |
-| 9 | WP-34 | E4.4b | BayCAP-pop, BayCAP-sample | queued | `make run-target-size-e44b ARGS="--methods BayesCAP-tcal BayesCAP-real-tcal"` | about 7–8 h | — |
+| 7 | WP-36 | `main` (E6.2 with KDEy) | PQ-KDEy-rho0.1, -rho0.3, -rho0.5, -rho0.7, -rho0.9 | chained: starts when run 6 ends (exit 0), from a clean worktree at `devel`; the cells stored by the stopped run of 2026-11-26 (168 files) are skipped | `make run-main-classic ARGS="--methods PQ-KDEy-rho0.1 PQ-KDEy-rho0.3 PQ-KDEy-rho0.5 PQ-KDEy-rho0.7 PQ-KDEy-rho0.9"` | about 1 h (old cap-ml: fit of PQ-KDEy about 29 min per task on average, now about $35\times$ faster) | — |
+| 8 | WP-34 | E5.5 | BayCAP-pop, BayCAP-sample, three priors each | queued | `make run-binform-e55 ARGS="--methods BayesCAP-tcal_uniform BayesCAP-tcal_centre BayesCAP-tcal_edge BayesCAP-real-tcal_uniform BayesCAP-real-tcal_centre BayesCAP-real-tcal_edge"` | about 16–17 h | — |
+| 9 | WP-34 | E4.4a | BayCAP-pop, BayCAP-sample | queued | `make run-target-size-e44a ARGS="--methods BayesCAP-tcal BayesCAP-real-tcal"` | about 4 h | — |
+| 10 | WP-34 | E4.4b | BayCAP-pop, BayCAP-sample | queued | `make run-target-size-e44b ARGS="--methods BayesCAP-tcal BayesCAP-real-tcal"` | about 7–8 h | — |
 
 ## Notes
 
 - Runs of the same experiment cannot overlap: `make run-<exp>` refuses to start while the tmux session `uncawe-<exp>` exists. Runs of different experiments can run in parallel (runs 1 and 2 ran beside run 0).
-- Runs 0, 3, 6 and 9 store under `<OUT_DIR>/uncawe/target_size/` and log to `output/target_size.log`; runs 1, 4 and 7 under `<OUT_DIR>/uncawe/binform_e55/` (log `output/binform_e55.log`).
-- The BayCAP runs (0, 7, 8, 9) use the NumPyro pool (32 workers); AC and the SQS methods (1–6) the regular pool (64 workers).
-- Since run 1 the shared environment of `bcuda` has cap-ml `1dcd121` (KDEyML densities computed once in `RQBS` and `PrediQuant.fit`), which runs 4–6 need for their speed; the BayCAP methods do not use it.
+- Runs 0, 2, 3, 5, 6, 9 and 10 store under `<OUT_DIR>/uncawe/target_size/` and log to `output/target_size.log`; runs 1, 4 and 8 under `<OUT_DIR>/uncawe/binform_e55/` (log `output/binform_e55.log`); run 7 under `<OUT_DIR>/uncawe/main/` (log `output/main.log`).
+- The BayCAP runs (0, 8, 9, 10) use the NumPyro pool (32 workers); AC, the SQS methods and PQ (1–7) the regular pool (64 workers).
+- Since run 1 the shared environment of `bcuda` has cap-ml `1dcd121` (KDEyML densities computed once in `RQBS` and `PrediQuant.fit`), which runs 4–7 need for their speed; the BayCAP methods do not use it.
 - `make run-*` pushes the working tree, including uncommitted changes: launch from a clean tree (or a clean worktree at `devel`) when another session has uncommitted edits.
