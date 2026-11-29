@@ -257,6 +257,23 @@ def _apply_dagger_marks(table: pd.DataFrame, markers: pd.DataFrame) -> pd.DataFr
     return marked
 
 
+def _with_tied_best(markers: pd.DataFrame, mean: pd.DataFrame, groups: list[list[str]], metrics) -> pd.DataFrame:
+    """``markers`` plus, on each row and in each group of methods, the best value whenever another value of the group
+    is marked (not significantly different from it), so that a tie marks both sides (user's decision of 2026-11-29)."""
+    marked = markers.copy()
+    for metric in metrics:
+        metric_values = mean.xs(metric, axis=1, level="metric")
+        for group in groups:
+            members = [m for m in group if m in metric_values.columns and (m, metric) in markers.columns]
+            if not members:
+                continue
+            best = _best_mask(metric_values[members], metric, min_values=2)
+            tied_rows = markers[[(m, metric) for m in members]].any(axis=1)
+            for method in members:
+                marked[(method, metric)] |= best[method] & tied_rows
+    return marked
+
+
 NUMERIC_COLUMN = "S[table-format=1.3,table-align-text-post=false,detect-weight=true]"
 
 
@@ -849,7 +866,8 @@ def _results_latex_table(
     group full green, the others white). ``labels`` overrides ``METHOD_LATEX_LABELS`` in the header;
     ``family_header=False`` leaves out the row of "Baseline methods" and "Our methods" (``tables/sqs_kdey.py``).
     ``tied_mark="dagger"``: no bold; instead ``DAGGER_MARK`` after the values not significantly different from the
-    best (of the row or of their group), the best itself unmarked (``tables/sqs_kdey.py``)."""
+    best (of the row or of their group) and after that best too (``tables/sqs_kdey.py``; user's decision of
+    2026-11-29, before the same day the best was unmarked)."""
     if tied_mark not in TIED_MARKS:
         raise ValueError(f"tied_mark must be one of {TIED_MARKS}, not {tied_mark!r}")
     row_levels = _row_levels(df)
@@ -885,7 +903,8 @@ def _results_latex_table(
         bold=tied_mark == "bold",
     )
     if tied_mark == "dagger":
-        table = _apply_dagger_marks(table, significance_markers)
+        marked = _with_tied_best(significance_markers, mean, groups if groups is not None else [methods], metrics)
+        table = _apply_dagger_marks(table, marked)
     # win/tie/loss against WTL_REFERENCE and average rank under the results (user's decision of 2026-11-24); with groups
     # of two methods, against the other method of the group (user's request of 2026-11-27)
     versus = None

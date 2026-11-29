@@ -8,8 +8,9 @@ their quantifier (``LABELS``: SQS-H-PACC, SQS-H$_\text{bs}$-PACC, SQS-S-PACC; us
 classifier and dataset of ``main``; cells: the mean over the bags (and, without ``--no-std``, the standard deviation).
 
 Everything is decided within each pair (user's decisions of 2026-11-29): in full green (``main.MAIN_BEST_RGB``) the
-better mean, the partner white; a $^\dagger$ (``main.DAGGER_MARK``) on the partner when the two-sided Wilcoxon
-signed-rank test of the paired per-bag scores at ``main.WILCOXON_ALPHA`` finds no significant difference; no bold (until
+better mean, the partner white; a $^\dagger$ (``main.DAGGER_MARK``) on both when the two-sided Wilcoxon signed-rank
+test of the paired per-bag scores at ``main.WILCOXON_ALPHA`` finds no significant difference (third decision of
+2026-11-29; before, on the partner only); no bold (until
 the second decision of 2026-11-29, the better mean and a tied partner in bold). Under the results, the numbers of rows
 where each method wins, ties and loses against its partner (same test) and the average rank over the six methods (not
 in bold). No row of "Our methods" over the columns (user's decision of 2026-11-29). Every method targets the realised table of the bag and is scored against it (``true_cts``).
@@ -65,7 +66,7 @@ def _caption(acc: str, domain: str) -> str:
     return (
         f"SQS methods with PACC and with KDEy as quantifier ({main_tables._escape_latex_text(acc)}, "
         f"{main_tables._escape_latex_text(domain)} datasets): mean over the bags. Within each pair, in green the better "
-        "mean; $^{\\dag}$: not significantly different from it "
+        "mean; $^{\\dag}$: the two not significantly different "
         f"(Wilcoxon, $\\alpha={main_tables.WILCOXON_ALPHA:g}$)."
     )
 

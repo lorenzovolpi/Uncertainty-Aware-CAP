@@ -56,10 +56,10 @@ class SqsKdeyTableTest(unittest.TestCase):
         cells = _cells(latex)
         green = [GREEN in cell for cell in cells]
         dagger = [main_tables.DAGGER_MARK in cell for cell in cells]
-        # per metric: SQS-H better (green, no dagger); SQS-Hbs tied (green on the lower mean, KDEy, dagger on the
-        # partner); PQ-KDEy better (green, no dagger)
+        # per metric: SQS-H better (green, no dagger); SQS-Hbs tied (green on the lower mean, KDEy, dagger on both);
+        # PQ-KDEy better (green, no dagger)
         expected_green = [True, False, False, True, False, True]
-        expected_dagger = [False, False, True, False, False, False]
+        expected_dagger = [False, False, True, True, False, False]
         self.assertEqual(green, expected_green * 2)
         self.assertEqual(dagger, expected_dagger * 2)
         self.assertNotIn("\\bfseries", latex)
