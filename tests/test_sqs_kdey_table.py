@@ -51,16 +51,18 @@ class SqsKdeyTableTest(unittest.TestCase):
         self.assertNotIn("Our methods", latex)
         self.assertNotIn("Baseline methods", latex)
 
-    def test_bold_and_green_per_pair(self):
-        cells = _cells(sqs_kdey.results_latex(_frame(), show_std=False, dataset_order=["a"]))
+    def test_green_and_dagger_per_pair(self):
+        latex = sqs_kdey.results_latex(_frame(), show_std=False, dataset_order=["a"])
+        cells = _cells(latex)
         green = [GREEN in cell for cell in cells]
-        bold = ["\\bfseries" in cell for cell in cells]
-        # per metric: SQS-H better (green, bold alone); SQS-Hbs tied (both bold, green on the lower mean only);
-        # PQ-KDEy better (green, bold alone)
+        dagger = [main_tables.DAGGER_MARK in cell for cell in cells]
+        # per metric: SQS-H better (green, no dagger); SQS-Hbs tied (green on the lower mean, KDEy, dagger on the
+        # partner); PQ-KDEy better (green, no dagger)
         expected_green = [True, False, False, True, False, True]
-        expected_bold = [True, False, True, True, False, True]
+        expected_dagger = [False, False, True, False, False, False]
         self.assertEqual(green, expected_green * 2)
-        self.assertEqual(bold, expected_bold * 2)
+        self.assertEqual(dagger, expected_dagger * 2)
+        self.assertNotIn("\\bfseries", latex)
 
     def test_wins_against_partner(self):
         latex = sqs_kdey.results_latex(_frame(), show_std=False, dataset_order=["a"])

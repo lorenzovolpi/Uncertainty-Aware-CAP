@@ -238,6 +238,25 @@ def _baseline_count(methods: list[str]) -> int:
 
 # detect-weight: siunitx prints \bfseries cells in bold only when it detects the weight; set in the column, so that the
 # tabulars need no \sisetup in the document that inputs them (the paper; user's report of 2026-11-29)
+# the mark of a value not significantly different from the best when tied_mark="dagger" (tables/sqs_kdey.py, user's
+# decision of 2026-11-29; the main tables used it until 2026-11-27); after the number, as siunitx post text
+DAGGER_MARK = " $^{\\dag}$"
+TIED_MARKS = ("bold", "dagger")
+
+
+def _apply_dagger_marks(table: pd.DataFrame, markers: pd.DataFrame) -> pd.DataFrame:
+    """``DAGGER_MARK`` after each non-empty cell of ``table`` where ``markers`` is true."""
+    marked = table.copy()
+    for column in marked.columns:
+        if column not in markers.columns:
+            continue
+        marked[column] = [
+            f"{value}{DAGGER_MARK}" if bool(marker) and value and value != EMPTY_CELL else value
+            for value, marker in zip(marked[column], markers[column])
+        ]
+    return marked
+
+
 NUMERIC_COLUMN = "S[table-format=1.3,table-align-text-post=false,detect-weight=true]"
 
 
@@ -411,13 +430,15 @@ def _cell_styles(
     groups: list[list[str]] | None = None,
     tied: pd.DataFrame | None = None,
     group_colors: bool = False,
+    bold: bool = True,
 ) -> pd.DataFrame:
     """The background colour of each cell (over the whole row) and the bold of the best value of each row, among all
     the methods or, with ``groups``, within each group of methods (a group with fewer than two values on a row has no
     bold there); with ``tied`` (cells not significantly different from the best, ``_significance_markers``), those
     cells are in bold too (user's decision of 2026-11-27, in place of the $^\\dagger$ marks). With ``groups`` and
     ``group_colors``, the colours are also per group: the best mean of each group full green (``MAIN_BEST_RGB``; all of
-    them on a tie), the others white (``tables/sqs_kdey.py``, user's decision of 2026-11-29)."""
+    them on a tie), the others white (``tables/sqs_kdey.py``, user's decision of 2026-11-29). ``bold=False``: no bold at
+    all (``tied`` is then ignored)."""
     styles = pd.DataFrame("", index=mean.index, columns=mean.columns)
 
     for metric in metrics:
@@ -436,13 +457,15 @@ def _cell_styles(
                             f"background-color: {color}; color: {_text_color(color)};"
                         )
 
+        if not bold:
+            continue
         if groups is None:
             _bold_best(styles, metric_values, metric, list(metric_values.columns), min_values=1)
         else:
             for group in groups:
                 _bold_best(styles, metric_values, metric, group, min_values=2)
 
-    if tied is not None:
+    if tied is not None and bold:
         for column in styles.columns:
             if column[1] not in metrics or column not in tied.columns:
                 continue
@@ -768,11 +791,12 @@ def _summary_lines(
     index_columns: int,
     reference: str = WTL_REFERENCE,
     versus: str | None = None,
+    bold: bool = True,
 ) -> list[str]:
     """The rows under the results: the numbers of wins, ties and losses against ``reference`` (if computed), one row
     each (user's decision of 2026-11-24), and the average rank, the best of each metric in bold. The cells are braced,
     so that the siunitx columns print them as text. ``versus`` replaces the name of the reference in the row labels
-    (e.g. "partner" for :func:`group_win_tie_loss`)."""
+    (e.g. "partner" for :func:`group_win_tie_loss`); ``bold=False`` leaves the best average rank plain."""
     lines = ["\\midrule"]
     if wtl is not None:
         label = versus if versus is not None else METHOD_LATEX_LABELS.get(reference, reference)
@@ -791,7 +815,7 @@ def _summary_lines(
         for value in values:
             if not np.isfinite(value):
                 cells.append("{--}")
-            elif np.isclose(value, best):
+            elif bold and np.isclose(value, best):
                 cells.append(f"{{\\bfseries {value:.2f}}}")
             else:
                 cells.append(f"{{{value:.2f}}}")
@@ -811,6 +835,7 @@ def _results_latex_table(
     group_colors: bool = False,
     labels: dict[str, str] | None = None,
     family_header: bool = True,
+    tied_mark: str = "bold",
 ) -> str:
     """LaTeX of a main table; the columns are the methods of the main tables plus ``include``, or ``methods`` in
     their order if given (``tables/ac_cbpe.py``), restricted to those with results in ``df``; ``wtl=False`` leaves out
@@ -822,7 +847,11 @@ def _results_latex_table(
     count, for each method of a group of two, the rows where it is significantly better than, not different from and
     worse than the other one; colours and average ranks stay over the row, unless ``group_colors`` (the best of each
     group full green, the others white). ``labels`` overrides ``METHOD_LATEX_LABELS`` in the header;
-    ``family_header=False`` leaves out the row of "Baseline methods" and "Our methods" (``tables/sqs_kdey.py``)."""
+    ``family_header=False`` leaves out the row of "Baseline methods" and "Our methods" (``tables/sqs_kdey.py``).
+    ``tied_mark="dagger"``: no bold; instead ``DAGGER_MARK`` after the values not significantly different from the
+    best (of the row or of their group), the best itself unmarked (``tables/sqs_kdey.py``)."""
+    if tied_mark not in TIED_MARKS:
+        raise ValueError(f"tied_mark must be one of {TIED_MARKS}, not {tied_mark!r}")
     row_levels = _row_levels(df)
     stats = df.groupby(row_levels + ["method"], sort=False)[list(metrics)].agg(["mean", "std"])
     mean = stats.xs("mean", axis=1, level=1).unstack("method").swaplevel(0, 1, axis=1)
@@ -846,8 +875,17 @@ def _results_latex_table(
             significance_markers |= _significance_markers(df, row_levels, mean, group, metrics)
     sigma_zscores, sigmas = _metric_sigma_context(df, row_levels, mean, methods, metrics)
     styles = _cell_styles(
-        mean, metrics, sigma_zscores, sigmas, groups, tied=significance_markers, group_colors=group_colors
+        mean,
+        metrics,
+        sigma_zscores,
+        sigmas,
+        groups,
+        tied=significance_markers,
+        group_colors=group_colors,
+        bold=tied_mark == "bold",
     )
+    if tied_mark == "dagger":
+        table = _apply_dagger_marks(table, significance_markers)
     # win/tie/loss against WTL_REFERENCE and average rank under the results (user's decision of 2026-11-24); with groups
     # of two methods, against the other method of the group (user's request of 2026-11-27)
     versus = None
@@ -856,7 +894,13 @@ def _results_latex_table(
     else:
         wtl = win_tie_loss(df, row_levels, mean, methods, metrics) if wtl and WTL_REFERENCE in methods else None
     summary = _summary_lines(
-        wtl, average_ranks(mean, methods, metrics), methods, metrics, len(row_levels), versus=versus
+        wtl,
+        average_ranks(mean, methods, metrics),
+        methods,
+        metrics,
+        len(row_levels),
+        versus=versus,
+        bold=tied_mark == "bold",
     )
     return _render_latex_table(
         table, styles, methods, metrics, row_levels, summary, labels=labels, family_header=family_header

@@ -7,11 +7,12 @@ versions) and with KDEy (``SQS-H-KDEy``, ``SQS-Hbs-KDEy``, ``PQ-KDEy``). Unlike 
 their quantifier (``LABELS``: SQS-H-PACC, SQS-H$_\text{bs}$-PACC, SQS-S-PACC; user's decision of 2026-11-29). Rows:
 classifier and dataset of ``main``; cells: the mean over the bags (and, without ``--no-std``, the standard deviation).
 
-Everything is decided within each pair (user's decision of 2026-11-29): in bold the better mean and the partner when the
-two-sided Wilcoxon signed-rank test of the paired per-bag scores at ``main.WILCOXON_ALPHA`` finds no significant
-difference (both in bold then); in full green (``main.MAIN_BEST_RGB``) the better mean, the partner white. Under the
-results, the numbers of rows where each method wins, ties and loses against its partner (same test) and the average
-rank over the six methods. No row of "Our methods" over the columns (user's decision of 2026-11-29). Every method targets the realised table of the bag and is scored against it (``true_cts``).
+Everything is decided within each pair (user's decisions of 2026-11-29): in full green (``main.MAIN_BEST_RGB``) the
+better mean, the partner white; a $^\dagger$ (``main.DAGGER_MARK``) on the partner when the two-sided Wilcoxon
+signed-rank test of the paired per-bag scores at ``main.WILCOXON_ALPHA`` finds no significant difference; no bold (until
+the second decision of 2026-11-29, the better mean and a tied partner in bold). Under the results, the numbers of rows
+where each method wins, ties and loses against its partner (same test) and the average rank over the six methods (not
+in bold). No row of "Our methods" over the columns (user's decision of 2026-11-29). Every method targets the realised table of the bag and is scored against it (``true_cts``).
 
 Output: ``<OUT_DIR>/uncawe/tables/sqs_kdey/`` (``tabular/sqs_kdey_classic_<acc>.tex``, one per accuracy measure, and
 the document ``sqs_kdey_classic.tex``). ``make run-tables-sqs-kdey ARGS="--tables --no-std"`` (the paper version) or
@@ -45,7 +46,7 @@ def tabular_name(domain: str, acc: str) -> str:
 
 
 def results_latex(df, metrics=main_tables.METRICS, show_std: bool = True, dataset_order=None) -> str:
-    """The LaTeX tabular of ``df`` (per-bag scores of ``main_tables.load_table_frame``) with bold and colours per pair."""
+    """The LaTeX tabular of ``df`` (per-bag scores of ``main_tables.load_table_frame``) with colours and daggers per pair."""
     return main_tables._results_latex_table(
         df,
         tuple(metrics),
@@ -56,6 +57,7 @@ def results_latex(df, metrics=main_tables.METRICS, show_std: bool = True, datase
         group_colors=True,
         labels=LABELS,
         family_header=False,
+        tied_mark="dagger",
     )
 
 
@@ -63,7 +65,7 @@ def _caption(acc: str, domain: str) -> str:
     return (
         f"SQS methods with PACC and with KDEy as quantifier ({main_tables._escape_latex_text(acc)}, "
         f"{main_tables._escape_latex_text(domain)} datasets): mean over the bags. Within each pair, in green the better "
-        "mean, in bold the better and the partner when not significantly different from it "
+        "mean; $^{\\dag}$: not significantly different from it "
         f"(Wilcoxon, $\\alpha={main_tables.WILCOXON_ALPHA:g}$)."
     )
 
