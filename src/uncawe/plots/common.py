@@ -54,7 +54,8 @@ METHOD_COLORS = {
     # the SQS methods with KDEy (card WP-36, the defaults since 2026-11-29, user's decision) take the colours of the
     # paper, which the PACC versions had from 2026-11-27 to 2026-11-28; the PACC versions get the lighter ones
     "PQ-KDEy": "#E7298A",
-    "SQS-H-KDEy": "#6B3D9A",
+    # amber since 2026-11-30 (user's decision), more distinct from SQS-Hbs in the E4.4 times figure (#6B3D9A before)
+    "SQS-H-KDEy": "#E6A700",
     "SQS-Hbs-KDEy": "#B279A2",
     "PQ": "#FF9DA7",
     "SQS-H": "#CAB2D6",

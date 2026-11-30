@@ -122,6 +122,7 @@ class TestManifest(unittest.TestCase):
             # SQS-Hbs with KDEy since 2026-11-29 (user's decision), with the colour of the PACC version before
             "SQS-Hbs-KDEy": "#B279A2",
             "SQS-B": "#F58518",
+            "SQS-H-KDEy": "#E6A700",
             "BayesCAP-Hf-real-tcal": "#E45756",
             "BayCAP-KDEy-h-inst-cb-tcal-keep": "#54A24B",
         }
