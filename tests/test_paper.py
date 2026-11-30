@@ -182,6 +182,14 @@ class TestManifest(unittest.TestCase):
             ],
         )
 
+    def test_sqs_h_is_in_the_times_figure_only(self):
+        # user's decision of 2026-11-30
+        from uncawe.plots import target_size_scores
+
+        args = target_size_scores.parse_args(list(paper.TARGET_SIZE_SCORES.args))
+        self.assertEqual(args.times_include, ["SQS-H-KDEy"])
+        self.assertIn("SQS-H-KDEy", args.exclude_methods)
+
     def test_target_size_figures_draw_the_methods_of_the_violins(self):
         from uncawe.experiments.target_size import E44_METHODS
 

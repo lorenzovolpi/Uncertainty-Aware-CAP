@@ -606,6 +606,25 @@ class TestScores(unittest.TestCase):
         plt.close(fig)
         self.assertEqual(plots.parse_args([]).figures, ["u-scores", "v-scores", "times"])
 
+    def test_times_include_draws_methods_in_the_times_figure_only(self):
+        # user's decision of 2026-11-30: SQS-H in the paper's times figure only
+        from unittest import mock
+
+        args = plots.parse_args(["--exclude-methods", "PQ", "SQS-B", "--times-include", "PQ", "--no-svg", "--no-pdf"])
+        self.assertEqual(plots.parse_args([]).times_include, [])
+        times = plots.time_pairs(self.out["cost"])
+        fig = mock.MagicMock()
+        with (
+            tempfile.TemporaryDirectory() as root,
+            mock.patch("uncawe.env.root_dir", root),
+            mock.patch.object(plots, "plot_times", return_value=fig) as plot_times,
+            mock.patch.object(plots, "plot_scores", return_value=fig) as plot_scores,
+            mock.patch.object(plots.plt, "close"),
+        ):
+            plots.generate_plots(args, self.out["pairs"], times)
+        self.assertEqual(plot_times.call_args.kwargs["exclude"], ["SQS-B"])
+        self.assertEqual([c.kwargs["exclude"] for c in plot_scores.call_args_list], [["PQ", "SQS-B"]] * 2)
+
     def test_no_figure_title(self):
         for part in ("a", "b"):
             fig = plots.plot_scores(self.out["pairs"], part)

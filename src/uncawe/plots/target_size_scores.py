@@ -40,7 +40,9 @@ decision).
 
 ``--without poker_hand`` draws the means over the datasets without ``poker_hand`` (the check of the Analysis of E4.4b).
 ``--exclude-methods`` leaves methods out of the figures (the paper draws AC, SQS-Hbs, BayCAP-Hf and BayCAP-KDEy with
-$\tau$ selected inside the fit, as the E5.5 violins; ``uncawe/paper.py``).
+$\tau$ selected inside the fit, as the E5.5 violins; ``uncawe/paper.py``). ``--times-include`` draws methods in the
+times figure only, even when ``--exclude-methods`` names them (the paper adds SQS-H, ``SQS-H-KDEy``, to its times
+figure; user's decision of 2026-11-30).
 
 Output: ``<OUT_DIR>/uncawe/plots/target_size/<figure>/`` (``u_scores``, ``v_scores``).
 """
@@ -294,7 +296,8 @@ def generate_plots(args, pairs: pd.DataFrame | None = None, times: pd.DataFrame 
             continue
         try:
             if name == "times":
-                fig = plot_times(times, without=args.without, exclude=args.exclude_methods)
+                exclude = [m for m in args.exclude_methods if m not in args.times_include]
+                fig = plot_times(times, without=args.without, exclude=exclude)
             else:
                 fig = plot_scores(pairs, FIGURES[name], without=args.without, exclude=args.exclude_methods)
         except RuntimeError as error:
@@ -326,6 +329,14 @@ def parse_args(argv: list[str] | None = None):
     # leaves out the KDEy versions since 2026-11-28 (on 2026-11-26 the PACC versions, on 2026-11-27 nothing)
     parser.add_argument(
         "--exclude-methods", nargs="*", choices=E44_METHODS, default=list(DEFAULT_EXCLUDE), help="Methods not drawn"
+    )
+    # methods drawn in the times figure only (user's decision of 2026-11-30: SQS-H in the paper's times figure)
+    parser.add_argument(
+        "--times-include",
+        nargs="*",
+        choices=E44_METHODS,
+        default=[],
+        help="Methods drawn in the times figure even when --exclude-methods names them",
     )
     parser.add_argument("--datasets", nargs="+", default=None, help="Restrict the datasets (default: every one found)")
     parser.add_argument("--svg", action=BooleanOptionalAction, default=True)

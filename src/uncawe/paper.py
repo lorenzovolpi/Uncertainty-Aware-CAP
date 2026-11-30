@@ -130,10 +130,21 @@ PQ_RHO = Command(
 # since 2026-11-28 (user's decision) the E4.4 figures draw the methods of the E5.5 violins: AC, SQS-Hbs and BayCAP-Hf
 # and BayCAP-KDEy with tau selected inside the fit; BayCAP-pop and BayCAP-sample (WP-34) are left out with them
 E44_TCAL_LEFT_OUT = ("BayesCAP-tcal", "BayesCAP-real-tcal")
+# SQS-H (SQS-H-KDEy) in the times figure only, not in the score figures (user's decision of 2026-11-30)
+E44_TIMES_ONLY = ("SQS-H-KDEy",)
 TARGET_SIZE_SCORES = Command(
     "plot-target-size-scores",
     "python -m uncawe.plots.target_size_scores",
-    ("--exclude-methods", "SQS-B", *SQS_PACC, *E55_UNTEMPERED, *E44_TCAL_LEFT_OUT, *E55_DROPPED_REFERENCES),
+    (
+        "--times-include",
+        *E44_TIMES_ONLY,
+        "--exclude-methods",
+        "SQS-B",
+        *SQS_PACC,
+        *E55_UNTEMPERED,
+        *E44_TCAL_LEFT_OUT,
+        *E55_DROPPED_REFERENCES,
+    ),
 )
 # E6.1, three test bags of the distance diagnostic (user's decision of 2026-11-28; plots/predist.py:PAPER_SAMPLES)
 # with KDEy(MLP) as quantifier since 2026-11-29 (user's decision; PrediQuant-KDEy, run on the two pairs of the bags);
