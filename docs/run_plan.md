@@ -2,7 +2,7 @@
 
 The queue of experiment runs on `bcuda`, in order. Each run starts only on the user's request (or chained to the previous one when the user asks so); the cards in `docs/work_plan.md` (Part III) hold the full log of each run. Estimates are rough ($\pm25\%$), from the timings in the run logs.
 
-Updated: 2026-11-30 06:50.
+Updated: 2026-11-30 (runs 11–13 added).
 
 | # | Card | Run | Methods | Status | Command | Estimate | Log (`~/uncawe-devel/output/runs/`) |
 |---|---|---|---|---|---|---|---|
@@ -17,11 +17,14 @@ Updated: 2026-11-30 06:50.
 | 8 | WP-34 | E5.5 | BayCAP-pop, BayCAP-sample, three priors each | done 2026-11-29 11:13–23:54 (user's request), exit 0, 900 tasks (two passes of 450), no error | `make run-binform-e55 ARGS="--methods BayesCAP-tcal_uniform BayesCAP-tcal_centre BayesCAP-tcal_edge BayesCAP-real-tcal_uniform BayesCAP-real-tcal_centre BayesCAP-real-tcal_edge"` | about 16–17 h | `binform-e55_20261129-111316.out` |
 | 9 | WP-34 | E4.4a | BayCAP-pop, BayCAP-sample | done 2026-11-29 23:55–2026-11-30 01:59 (chained), exit 0, 150/150 tasks, no error | `make run-target-size-e44a ARGS="--methods BayesCAP-tcal BayesCAP-real-tcal"` | about 4 h | `target-size-e44a_20261129-235546.out` |
 | 10 | WP-34 | E4.4b | BayCAP-pop, BayCAP-sample | done 2026-11-30 02:00–06:45 (chained), exit 0, 360/360 tasks, no error | `make run-target-size-e44b ARGS="--methods BayesCAP-tcal BayesCAP-real-tcal"` | about 7–8 h | `target-size-e44b_20261130-020029.out` |
+| 11 | WP-36 | E5.5 | SQS-H-KDEy | planned (user's request of 2026-11-30); starts on the user's request. 75 of the 150 tasks to run (the other 75 stored on 2026-11-27, kept as with run 4) | `make run-binform-e55 ARGS="--methods SQS-H-KDEy"` | about 3–4 h (run 4: 105 tasks of SQS-Hbs-KDEy in 5.5 h; SQS-H has no bootstrap) | — |
+| 12 | WP-36 | E4.4a | SQS-H-KDEy | planned (user's request of 2026-11-30); after run 11, on the user's request; 75 tasks, none stored | `make run-target-size-e44a ARGS="--methods SQS-H-KDEy"` | at most about 10 h (run 5, SQS-Hbs-KDEy) | — |
+| 13 | WP-36 | E4.4b | SQS-H-KDEy | planned (user's request of 2026-11-30); after run 12, on the user's request; 180 tasks, none stored | `make run-target-size-e44b ARGS="--methods SQS-H-KDEy"` | at most about 2.5 h (run 6, SQS-Hbs-KDEy) | — |
 
 ## Notes
 
 - Runs of the same experiment cannot overlap: `make run-<exp>` refuses to start while the tmux session `uncawe-<exp>` exists. Runs of different experiments can run in parallel (runs 1 and 2 ran beside run 0).
-- Runs 0, 2, 3, 5, 6, 9 and 10 store under `<OUT_DIR>/uncawe/target_size/` and log to `output/target_size.log`; runs 1, 4 and 8 under `<OUT_DIR>/uncawe/binform_e55/` (log `output/binform_e55.log`); run 7 under `<OUT_DIR>/uncawe/main/` (log `output/main.log`).
-- The BayCAP runs (0, 8, 9, 10) use the NumPyro pool (32 workers); AC, the SQS methods and PQ (1–7) the regular pool (64 workers).
-- Since run 1 the shared environment of `bcuda` has cap-ml `1dcd121` (KDEyML densities computed once in `RQBS` and `PrediQuant.fit`), which runs 4–7 need for their speed; the BayCAP methods do not use it.
+- Runs 0, 2, 3, 5, 6, 9, 10, 12 and 13 store under `<OUT_DIR>/uncawe/target_size/` and log to `output/target_size.log`; runs 1, 4, 8 and 11 under `<OUT_DIR>/uncawe/binform_e55/` (log `output/binform_e55.log`); run 7 under `<OUT_DIR>/uncawe/main/` (log `output/main.log`).
+- The BayCAP runs (0, 8, 9, 10) use the NumPyro pool (32 workers); AC, the SQS methods and PQ (1–7, 11–13) the regular pool (64 workers).
+- Since run 1 the shared environment of `bcuda` has cap-ml `1dcd121` (KDEyML densities computed once in `RQBS` and `PrediQuant.fit`), which runs 4–7 and 11–13 need for their speed; the BayCAP methods do not use it.
 - `make run-*` pushes the working tree, including uncommitted changes: launch from a clean tree (or a clean worktree at `devel`) when another session has uncommitted edits.
