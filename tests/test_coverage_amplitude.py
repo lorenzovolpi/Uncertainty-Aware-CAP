@@ -68,7 +68,7 @@ class TestCoverageAmplitude(unittest.TestCase):
         # 0.8496 prints as 0.850: in the band; 0.0496 prints as 0.050: not below the threshold
         coverage = dict.fromkeys(METHODS, 0.95)
         coverage["DoC"] = 0.8496
-        coverage["PQ"] = 0.8494
+        coverage["PQ-KDEy"] = 0.8494
         amplitude = dict.fromkeys(METHODS, 0.04)
         amplitude["DoC"] = 0.0496
         mean = _frame(coverage, amplitude).groupby(["classifier", "dataset", "method"])[list(ca.METRICS)].mean()
@@ -77,16 +77,16 @@ class TestCoverageAmplitude(unittest.TestCase):
         styles = ca.cell_styles(mean)
         row = ("LR", "d1")
         self.assertIn(ca.GREEN, styles.loc[row, ("DoC", "coverage")])
-        self.assertIn("#ffffff", styles.loc[row, ("PQ", "coverage")])
+        self.assertIn("#ffffff", styles.loc[row, ("PQ-KDEy", "coverage")])
         self.assertIn("#ffffff", styles.loc[row, ("DoC", "amplitude")])
-        self.assertIn(ca.GREEN, styles.loc[row, ("PQ", "amplitude")])
+        self.assertIn(ca.GREEN, styles.loc[row, ("PQ-KDEy", "amplitude")])
 
     def test_no_bold(self):
         coverage = dict.fromkeys(METHODS, 0.80)
-        coverage["SQS-H"] = 0.99
-        coverage["PQ"] = 0.93  # closest to 0.95, not bold
+        coverage["SQS-H-KDEy"] = 0.99
+        coverage["PQ-KDEy"] = 0.93  # closest to 0.95, not bold
         amplitude = {m: 0.1 + 0.01 * i for i, m in enumerate(METHODS)}
-        amplitude["SQS-Hbs"] = 0.01  # narrowest, not bold
+        amplitude["SQS-Hbs-KDEy"] = 0.01  # narrowest, not bold
         mean = _frame(coverage, amplitude).groupby(["classifier", "dataset", "method"])[list(ca.METRICS)].mean()
         mean = mean.unstack("method").swaplevel(0, 1, axis=1)
         mean.columns = mean.columns.set_names(["method", "metric"])
@@ -95,7 +95,7 @@ class TestCoverageAmplitude(unittest.TestCase):
         self.assertFalse(any("bold" in styles.loc[row, col] for col in styles.columns))
         # coverage 0.80 is 0.15 away: white; 0.93 is in the band: green
         self.assertIn("#ffffff", styles.loc[row, ("DoC", "coverage")])
-        self.assertIn(ca.GREEN, styles.loc[row, ("PQ", "coverage")])
+        self.assertIn(ca.GREEN, styles.loc[row, ("PQ-KDEy", "coverage")])
 
     def test_methods_in_the_order_of_the_main_table_with_baycap_pop(self):
         latex = ca.latex_table(_frame(dict.fromkeys(METHODS, 0.95), dict.fromkeys(METHODS, 0.1)), ["d1"])

@@ -491,7 +491,8 @@ class TestScores(unittest.TestCase):
         self.assertEqual(b.shape, (3 * 2 * 3, 9))
         levels = [index[2] for index in b.index]
         self.assertIn("1/4$^*$", levels)
-        self.assertIn("SQS-S", {index[0] for index in a.index})
+        # the toy frame has the PACC version of SQS-S, labelled -PACC since 2026-11-29
+        self.assertIn("SQS-S-PACC", {index[0] for index in a.index})
 
     def test_tables_and_plots_are_written(self):
         with tempfile.TemporaryDirectory() as folder:

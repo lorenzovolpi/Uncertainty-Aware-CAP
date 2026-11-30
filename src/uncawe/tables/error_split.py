@@ -73,14 +73,15 @@ TABLE_SETS = {"e4.1": ("rms", "signed"), "e4.3": ("oracle_realised", "oracle_poo
 SHORT_LABELS = {
     "QuAcc_NxN": "QuAcc",
     "O-LEAP": "LEAP",
-    "SQS-H": "SQS-H",
-    "SQS-Hbs": "SQS-H\\textsubscript{bs}",
-    # card WP-36: the SQS methods with KDEy, in MAIN_METHODS on 2026-11-26 and 2026-11-27 (user's decision of 2026-11-27, after card WP-36)
-    "SQS-H-KDEy": "SQS-H-KDEy",
-    "SQS-Hbs-KDEy": "SQS-H\\textsubscript{bs}-KDEy",
-    "PQ-KDEy": "SQS-S-KDEy",
+    # card WP-36: the SQS methods with KDEy, in MAIN_METHODS since 2026-11-29 (and on 2026-11-26), get the plain
+    # labels, the PACC versions name their quantifier (user's decision of 2026-11-29)
+    "SQS-H": "SQS-H-PACC",
+    "SQS-Hbs": "SQS-H\\textsubscript{bs}-PACC",
+    "SQS-H-KDEy": "SQS-H",
+    "SQS-Hbs-KDEy": "SQS-H\\textsubscript{bs}",
+    "PQ-KDEy": "SQS-S",
     "SQS-B": "SQS-B",
-    "PQ": "SQS-S",
+    "PQ": "SQS-S-PACC",
     "BayesCAP-real": "\\bcap{}-untempered",
     "BayesCAP-Hf-real": "Hf-untempered",
     "BayCAP-KDEy-mlp-real": "KDEy mlp",

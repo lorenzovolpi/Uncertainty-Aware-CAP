@@ -94,17 +94,18 @@ SHIFT_PROFILE = Command(
     "python -m uncawe.plots.shift_profile --domain classic",
     ("--figures", "pooled", "--exclude-methods", "SQS-B"),
 )
-# the SQS methods of the paper are those with PACC as quantifier, the defaults of tables/main.py:MAIN_METHODS and of
-# the plots (user's decision of 2026-11-27; on 2026-11-26 their KDEy versions of card WP-36, with the PACC versions left out of the
-# violins of E5.5 and the figures of E4.4, and the figure of E6.2 of PQ-KDEy-rho*)
-# the KDEy versions of the SQS methods, in E5.5 and E4.4 again since 2026-11-28 but not in the paper's figures, which
-# would otherwise draw them (--exclude-methods replaces the default of the plots, which leaves them out)
-SQS_KDEY = ("SQS-H-KDEy", "SQS-Hbs-KDEy", "PQ-KDEy")
+# the SQS methods of the paper are those with KDEy as quantifier (card WP-36), the defaults of
+# tables/main.py:MAIN_METHODS and of the plots since 2026-11-29 (user's decision; also on 2026-11-26; with PACC from
+# 2026-11-27 to 2026-11-28): the violins of E5.5 and the figures of E4.4 leave out the PACC versions (passed with the
+# other methods left out, since --exclude-methods replaces the default of the plots), and the figure of E6.2 is that of
+# PQ-KDEy-rho*
+SQS_PACC = ("SQS-H", "SQS-Hbs", "PQ")
 # the violins of E5.5 show BayCAP-Hf and BayCAP-KDEy with tau selected inside the fit (WP-34) in place of these
 # untempered methods (user's decision of 2026-11-28; plots/binform_side_prior.py:UNTEMPERED_BASES)
 E55_UNTEMPERED = ("BayesCAP-Hf-real", "BayCAP-KDEy-h-inst", "BayCAP-KDEy-h-inst-cb")
-# SQS-S and SQS-H are left out of the violins since 2026-11-28 (user's decision), when AC was added
-E55_DROPPED_REFERENCES = ("PQ", "SQS-H")
+# SQS-S and SQS-H are left out of the violins since 2026-11-28 (user's decision), when AC was added (their KDEy
+# versions since 2026-11-29; E5.5 and E4.4 run only SQS-Hbs-KDEy of the three)
+E55_DROPPED_REFERENCES = ("PQ-KDEy", "SQS-H-KDEy")
 BINFORM_SIDE_PRIOR = Command(
     "plot-binform-side-prior",
     "python -m uncawe.plots.binform_side_prior",
@@ -117,19 +118,22 @@ BINFORM_SIDE_PRIOR = Command(
         "vanilla_accuracy",
         "--exclude-methods",
         "SQS-B",
-        *SQS_KDEY,
+        *SQS_PACC,
         *E55_UNTEMPERED,
         *E55_DROPPED_REFERENCES,
     ),
 )
-PQ_RHO = Command("plot-pq-rho", "python -m uncawe.plots.pq_rho", ("--metrics", "vanilla_accuracy"))
+# E6.2 with KDEy (PQ-KDEy-rho*, under kdey/) since 2026-11-29 (user's decision; also on 2026-11-26; with PACC before)
+PQ_RHO = Command(
+    "plot-pq-rho", "python -m uncawe.plots.pq_rho", ("--metrics", "vanilla_accuracy", "--quantifier", "kdey")
+)
 # since 2026-11-28 (user's decision) the E4.4 figures draw the methods of the E5.5 violins: AC, SQS-Hbs and BayCAP-Hf
 # and BayCAP-KDEy with tau selected inside the fit; BayCAP-pop and BayCAP-sample (WP-34) are left out with them
 E44_TCAL_LEFT_OUT = ("BayesCAP-tcal", "BayesCAP-real-tcal")
 TARGET_SIZE_SCORES = Command(
     "plot-target-size-scores",
     "python -m uncawe.plots.target_size_scores",
-    ("--exclude-methods", "SQS-B", *SQS_KDEY, *E55_UNTEMPERED, *E44_TCAL_LEFT_OUT, *E55_DROPPED_REFERENCES),
+    ("--exclude-methods", "SQS-B", *SQS_PACC, *E55_UNTEMPERED, *E44_TCAL_LEFT_OUT, *E55_DROPPED_REFERENCES),
 )
 # E6.1, three test bags of the distance diagnostic (user's decision of 2026-11-28; plots/predist.py:PAPER_SAMPLES)
 # with KDEy(MLP) as quantifier since 2026-11-29 (user's decision; PrediQuant-KDEy, run on the two pairs of the bags);
@@ -139,7 +143,7 @@ PREDIST_METHOD = PREDIST_QUANTIFIERS[PREDIST_QUANTIFIER][0]
 PREDIST = Command("plot-predist", "python -m uncawe.plots.predist", ("--quantifier", PREDIST_QUANTIFIER))
 # the tables whose CSV a figure reads, run before it (by --generate, also with --only): the per-pair CSV of E6.2 and
 # that of the E5.5 violins
-PQ_RHO_TABLES = Command("tables-pq-rho", "python -m uncawe.tables.pq_rho", ("--tables",))
+PQ_RHO_TABLES = Command("tables-pq-rho", "python -m uncawe.tables.pq_rho", ("--tables", "--quantifier", "kdey"))
 BINFORM_SIDE_PRIOR_TABLES = Command(
     "tables-binform-side-prior", "python -m uncawe.tables.binform_side_prior", ("--tables",)
 )
@@ -218,7 +222,8 @@ ARTEFACTS = (
         )
         for position in ("edge", "centre")
     ),
-    Artefact("figures", "plots/pq_rho/pq_rho_ae_w_vanilla_accuracy", PQ_RHO),
+    # with KDEy since 2026-11-29 (PQ-KDEy-rho*, under kdey/)
+    Artefact("figures", "plots/pq_rho/kdey/pq_rho_ae_w_vanilla_accuracy", PQ_RHO),
     Artefact("figures", "plots/target_size/u_scores/target_size_u-scores", TARGET_SIZE_SCORES),
     Artefact("figures", "plots/target_size/v_scores/target_size_v-scores", TARGET_SIZE_SCORES),
     # the training and average test times of E4.4 since 2026-11-28 (user's decision), drawn by the same command: one

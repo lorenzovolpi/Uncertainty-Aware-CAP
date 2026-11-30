@@ -17,8 +17,9 @@ EXPERIMENT = "main"
 DEFAULT_DOMAIN = "classic"
 # BayCAP-pop with its calibrated temperature (BayesCAP-tcal, WP-34) in place of BayesCAP since 2026-11-26 (user's
 # decision), as in tables/main.py:MAIN_METHODS
-# the SQS methods with PACC as quantifier, as in the paper (user's decision of 2026-11-27, after card WP-36; from 2026-11-26 their KDEy versions)
-DEFAULT_METHODS = ["DoC", "QuAcc_NxN", "O-LEAP", "SQS-H", "SQS-Hbs", "PQ", "BayesCAP-tcal"]
+# the SQS methods with KDEy as quantifier (card WP-36), the defaults since 2026-11-29 (user's decision; also on
+# 2026-11-26; with PACC from 2026-11-27 to 2026-11-28)
+DEFAULT_METHODS = ["DoC", "QuAcc_NxN", "O-LEAP", "SQS-H-KDEy", "SQS-Hbs-KDEy", "PQ-KDEy", "BayesCAP-tcal"]
 # the colours of every figure of the paper (user's decision of 2026-11-28): the colours of the shift profile of
 # 2026-11-21 for AC, SQS-Hbs, SQS-B, BayCAP-Hf and BayCAP-KDEy (with tau selected inside the fit), and, so that the 11
 # methods of the coverage vs amplitude figure stay distinct, new ones for LEAP (#00441B), DoC (#BCBD22) and SQS-S
@@ -50,14 +51,14 @@ METHOD_COLORS = {
     # E3.2: BayCAP-KDEy with a random C, one hue per input classifier
     "BayCAP-KDEy-Hf-h-real": "#17BECF",
     "BayCAP-KDEy-Hf-mlp-real": "#DBDB8D",
-    # the SQS methods with PACC (the defaults) keep their colours, the KDEy versions (card WP-36) get lighter ones
-    # (user's decision of 2026-11-27, after card WP-36)
-    "PQ": "#E7298A",
-    "SQS-H": "#6B3D9A",
-    "SQS-Hbs": "#B279A2",
-    "PQ-KDEy": "#FF9DA7",
-    "SQS-H-KDEy": "#CAB2D6",
-    "SQS-Hbs-KDEy": "#E7C6DD",
+    # the SQS methods with KDEy (card WP-36, the defaults since 2026-11-29, user's decision) take the colours of the
+    # paper, which the PACC versions had from 2026-11-27 to 2026-11-28; the PACC versions get the lighter ones
+    "PQ-KDEy": "#E7298A",
+    "SQS-H-KDEy": "#6B3D9A",
+    "SQS-Hbs-KDEy": "#B279A2",
+    "PQ": "#FF9DA7",
+    "SQS-H": "#CAB2D6",
+    "SQS-Hbs": "#E7C6DD",
     "SQS-B": "#F58518",
     # E7.1: the methods with per-class leave-one-out bandwidths
     "BayCAP-KDEy-mlp-real-loo": "#1B7837",
@@ -95,13 +96,13 @@ METHOD_PLOT_LABELS = {
     "QuAcc_NxN": "QuAcc",
     # the SQS methods (card WP-36, user's decision of 2026-11-26): the default ones, with KDEy, get the plain labels,
     # the PACC versions name their quantifier
-    "PQ": "SQS-S",
-    "SQS-H": "SQS-H",
-    "PQ-KDEy": "SQS-S-KDEy",
-    "SQS-H-KDEy": "SQS-H-KDEy",
+    "PQ-KDEy": "SQS-S",
+    "SQS-H-KDEy": "SQS-H",
+    "PQ": "SQS-S-PACC",
+    "SQS-H": "SQS-H-PACC",
     # mathtext subscripts: the plots do not use LaTeX, so \textsubscript would be printed as is
-    "SQS-Hbs": "SQS-H$_{\\mathrm{bs}}$",
-    "SQS-Hbs-KDEy": "SQS-H$_{\\mathrm{bs}}$-KDEy",
+    "SQS-Hbs-KDEy": "SQS-H$_{\\mathrm{bs}}$",
+    "SQS-Hbs": "SQS-H$_{\\mathrm{bs}}$-PACC",
     "SQS-B": "SQS-H$_{\\mathrm{bay}}$",
     "SQS-B-loo": "SQS-B-loo",
     "O-LEAP": "LEAP",

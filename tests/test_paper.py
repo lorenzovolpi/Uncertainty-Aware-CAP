@@ -74,36 +74,35 @@ class TestManifest(unittest.TestCase):
                 self.assertTrue(all(a.command == command for a in artefacts))
         self.assertEqual(sum(len(a) for _, a in paper.ITEMS.values()), len(paper.ARTEFACTS))
 
-    def test_sqs_methods_are_the_pacc_versions(self):
-        # user's decision of 2026-11-27 (on 2026-11-26 the KDEy versions of card WP-36)
+    def test_sqs_methods_are_the_kdey_versions(self):
+        # user's decision of 2026-11-29 (also on 2026-11-26; the PACC versions from 2026-11-27 to 2026-11-28)
         from uncawe.experiments.methods import SQS_KDEY_VARIANTS
-        from uncawe.plots import shift_profile, target_size_scores
+        from uncawe.plots import shift_profile
         from uncawe.tables import main as main_tables
-        from uncawe.tables import pq_rho
 
         kdey, pacc = tuple(SQS_KDEY_VARIANTS), tuple(SQS_KDEY_VARIANTS.values())
+        self.assertEqual(paper.SQS_PACC, pacc)
         for command in (paper.BINFORM_SIDE_PRIOR, paper.TARGET_SIZE_SCORES):
             with self.subTest(target=command.target):
                 excluded = command.args[command.args.index("--exclude-methods") + 1 :]
-                # the KDEy versions are in E5.5 and E4.4 again since 2026-11-28, but not in the paper's figures
-                # and, in the violins, the untempered BayCAP methods (user's decision of 2026-11-28)
-                # and SQS-S and SQS-H since 2026-11-28, when AC was added (user's decision)
-                # and the E4.4 figures draw the methods of the violins since 2026-11-28 (user's decision)
+                # the PACC versions are left out of the paper's figures, and, in the violins, the untempered BayCAP
+                # methods (user's decision of 2026-11-28), and SQS-S and SQS-H since 2026-11-28, when AC was added
+                # (their KDEy versions since 2026-11-29), and the E4.4 figures draw the methods of the violins
                 pop_sample = () if command is paper.BINFORM_SIDE_PRIOR else paper.E44_TCAL_LEFT_OUT
                 self.assertEqual(
                     list(excluded),
-                    ["SQS-B", *kdey, *paper.E55_UNTEMPERED, *pop_sample, *paper.E55_DROPPED_REFERENCES],
+                    ["SQS-B", *pacc, *paper.E55_UNTEMPERED, *pop_sample, *paper.E55_DROPPED_REFERENCES],
                 )
-        self.assertTrue(set(pacc) <= set(main_tables.MAIN_METHODS))
-        self.assertFalse(set(kdey) & set(main_tables.MAIN_METHODS))
-        self.assertIn("SQS-Hbs", shift_profile.DEFAULT_METHODS)
-        self.assertFalse(set(kdey) & set(shift_profile.DEFAULT_METHODS))
-        self.assertEqual(target_size_scores.DEFAULT_EXCLUDE, kdey)
-        self.assertEqual(pq_rho.DEFAULT_QUANTIFIER, "pacc")
+        self.assertEqual(paper.E55_DROPPED_REFERENCES, ("PQ-KDEy", "SQS-H-KDEy"))
+        self.assertTrue(set(kdey) <= set(main_tables.MAIN_METHODS))
+        self.assertFalse(set(pacc) & set(main_tables.MAIN_METHODS))
+        self.assertIn("SQS-Hbs-KDEy", shift_profile.DEFAULT_METHODS)
+        self.assertFalse(set(pacc) & set(shift_profile.DEFAULT_METHODS))
+        # E6.2 with KDEy (PQ-KDEy-rho*), its CSV and figure under kdey/
         for command in (paper.PQ_RHO, paper.PQ_RHO_TABLES):
-            self.assertNotIn("--quantifier", command.args)
+            self.assertEqual(command.args[command.args.index("--quantifier") + 1], "kdey")
         figure = next(a for a in paper.ARTEFACTS if a.command == paper.PQ_RHO)
-        self.assertEqual(figure.source, "plots/pq_rho/pq_rho_ae_w_vanilla_accuracy")
+        self.assertEqual(figure.source, "plots/pq_rho/kdey/pq_rho_ae_w_vanilla_accuracy")
 
     def test_prerequisites_run_first(self):
         order = paper.with_prerequisites(paper.COMMANDS)
@@ -120,7 +119,8 @@ class TestManifest(unittest.TestCase):
 
         expected = {
             "AC-LSB": "#0072B2",
-            "SQS-Hbs": "#B279A2",
+            # SQS-Hbs with KDEy since 2026-11-29 (user's decision), with the colour of the PACC version before
+            "SQS-Hbs-KDEy": "#B279A2",
             "SQS-B": "#F58518",
             "BayesCAP-Hf-real-tcal": "#E45756",
             "BayCAP-KDEy-h-inst-cb-tcal-keep": "#54A24B",
@@ -187,13 +187,18 @@ class TestManifest(unittest.TestCase):
 
         excluded = set(paper.TARGET_SIZE_SCORES.args[paper.TARGET_SIZE_SCORES.args.index("--exclude-methods") + 1 :])
         drawn = [method for method in E44_METHODS if method not in excluded]
-        self.assertEqual(drawn, ["BayesCAP-Hf-real-tcal", "BayCAP-KDEy-h-inst-cb-tcal-keep", "AC-LSB", "SQS-Hbs"])
+        self.assertEqual(drawn, ["BayesCAP-Hf-real-tcal", "BayCAP-KDEy-h-inst-cb-tcal-keep", "AC-LSB", "SQS-Hbs-KDEy"])
         # in the order of the violins (user's decision of 2026-11-28)
         from uncawe.plots import binform_side_prior, target_size_scores
 
         in_plot = [method for method in target_size_scores.PLOT_ORDER if method in drawn]
-        self.assertEqual(in_plot, ["AC-LSB", "SQS-Hbs", "BayesCAP-Hf-real-tcal", "BayCAP-KDEy-h-inst-cb-tcal-keep"])
-        violins = [method for method, *_ in binform_side_prior.violin_cells()]
+        self.assertEqual(
+            in_plot, ["AC-LSB", "SQS-Hbs-KDEy", "BayesCAP-Hf-real-tcal", "BayCAP-KDEy-h-inst-cb-tcal-keep"]
+        )
+        args = paper.BINFORM_SIDE_PRIOR.args
+        violins = [
+            method for method, *_ in binform_side_prior.violin_cells(args[args.index("--exclude-methods") + 1 :])
+        ]
         self.assertEqual(in_plot, [method for method in dict.fromkeys(violins) if method in drawn])
 
     def test_sqs_b_is_left_out_of_the_figures(self):

@@ -96,13 +96,14 @@ SHORT_LABELS = {
     "BayCAP-KDEy-h-inst-cb-tcal-resel": "BayCAP-KDEy-cb-tcal-resel",
     # AC-LSB of main, labelled AC as in the main tables (since 2026-11-28)
     "AC-LSB": "AC",
-    # the SQS methods with PACC get the plain labels, the KDEy versions (card WP-36) name their quantifier (user's decision of 2026-11-27, after card WP-36)
-    "SQS-H": "SQS-H",
-    "SQS-Hbs": "SQS-Hbs",
-    "PQ": "SQS-S",
-    "SQS-H-KDEy": "SQS-H-KDEy",
-    "SQS-Hbs-KDEy": "SQS-Hbs-KDEy",
-    "PQ-KDEy": "SQS-S-KDEy",
+    # the SQS methods with KDEy (card WP-36) get the plain labels, the PACC versions name their quantifier (user's
+    # decision of 2026-11-29; PACC plain from 2026-11-27 to 2026-11-28)
+    "SQS-H": "SQS-H-PACC",
+    "SQS-Hbs": "SQS-Hbs-PACC",
+    "PQ": "SQS-S-PACC",
+    "SQS-H-KDEy": "SQS-H",
+    "SQS-Hbs-KDEy": "SQS-Hbs",
+    "PQ-KDEy": "SQS-S",
 }
 SCORE_LABELS = {"ae": "AE", "winkler": "$W$", "coverage": "coverage", "amplitude": "amplitude"}
 CAPTIONS = {

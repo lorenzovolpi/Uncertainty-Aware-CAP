@@ -54,9 +54,10 @@ MAIN_SET = [
     "QuAcc_NxN",
     "O-LEAP",
     "AC-LSB",
-    "SQS-H",
-    "SQS-Hbs",
-    "PQ",
+    # the SQS methods with KDEy since 2026-11-29 (user's decision)
+    "SQS-H-KDEy",
+    "SQS-Hbs-KDEy",
+    "PQ-KDEy",
     "BayesCAP-tcal",
     "BayesCAP-real-tcal",
     "BayesCAP-Hf-real-tcal",
