@@ -2,7 +2,7 @@
 
 The queue of experiment runs on `bcuda`, in order. Each run starts only on the user's request (or chained to the previous one when the user asks so); the cards in `docs/work_plan.md` (Part III) hold the full log of each run. Estimates are rough ($\pm25\%$), from the timings in the run logs.
 
-Updated: 2026-11-30 12:20.
+Updated: 2026-11-30 12:30.
 
 | # | Card | Run | Methods | Status | Command | Estimate | Log (`~/uncawe-devel/output/runs/`) |
 |---|---|---|---|---|---|---|---|
@@ -17,8 +17,8 @@ Updated: 2026-11-30 12:20.
 | 8 | WP-34 | E5.5 | BayCAP-pop, BayCAP-sample, three priors each | done 2026-11-29 11:13–23:54 (user's request), exit 0, 900 tasks (two passes of 450), no error | `make run-binform-e55 ARGS="--methods BayesCAP-tcal_uniform BayesCAP-tcal_centre BayesCAP-tcal_edge BayesCAP-real-tcal_uniform BayesCAP-real-tcal_centre BayesCAP-real-tcal_edge"` | about 16–17 h | `binform-e55_20261129-111316.out` |
 | 9 | WP-34 | E4.4a | BayCAP-pop, BayCAP-sample | done 2026-11-29 23:55–2026-11-30 01:59 (chained), exit 0, 150/150 tasks, no error | `make run-target-size-e44a ARGS="--methods BayesCAP-tcal BayesCAP-real-tcal"` | about 4 h | `target-size-e44a_20261129-235546.out` |
 | 10 | WP-34 | E4.4b | BayCAP-pop, BayCAP-sample | done 2026-11-30 02:00–06:45 (chained), exit 0, 360/360 tasks, no error | `make run-target-size-e44b ARGS="--methods BayesCAP-tcal BayesCAP-real-tcal"` | about 7–8 h | `target-size-e44b_20261130-020029.out` |
-| 11 | WP-36 | E5.5 | SQS-H-KDEy | running since 2026-11-30 12:18 (user's request; 75 tasks, the other 75 of the 150 stored on 2026-11-27, kept as with run 4; no error at start) | `make run-binform-e55 ARGS="--methods SQS-H-KDEy"` | about 3–4 h (run 4: 105 tasks of SQS-Hbs-KDEy in 5.5 h; SQS-H has no bootstrap) | `binform-e55_20261130-121805.out` |
-| 12 | WP-36 | E4.4a | SQS-H-KDEy | chained: starts when run 11 ends (exit 0), from a clean worktree at `devel`; 75 tasks, none stored | `make run-target-size-e44a ARGS="--methods SQS-H-KDEy"` | at most about 10 h (run 5, SQS-Hbs-KDEy) | — |
+| 11 | WP-36 | E5.5 | SQS-H-KDEy | done 12:18–12:26 (user's request), exit 0, 75/75 tasks (the other 75 of the 150 stored on 2026-11-27, kept as with run 4), no error | `make run-binform-e55 ARGS="--methods SQS-H-KDEy"` | about 3–4 h (run 4: 105 tasks of SQS-Hbs-KDEy in 5.5 h; SQS-H has no bootstrap) | `binform-e55_20261130-121805.out` |
+| 12 | WP-36 | E4.4a | SQS-H-KDEy | running since 12:26 (chained), 75 tasks, none stored before; 45/75 at 12:29, no error | `make run-target-size-e44a ARGS="--methods SQS-H-KDEy"` | at most about 10 h (run 5, SQS-Hbs-KDEy) | `target-size-e44a_20261130-122656.out` |
 | 13 | WP-36 | E4.4b | SQS-H-KDEy | chained: starts when run 12 ends (exit 0), from a clean worktree at `devel`; 180 tasks, none stored | `make run-target-size-e44b ARGS="--methods SQS-H-KDEy"` | at most about 2.5 h (run 6, SQS-Hbs-KDEy) | — |
 
 ## Notes
