@@ -43,19 +43,22 @@ METRICS = ("coverage", "amplitude")
 # when its value is below AMPLITUDE_MAX (user's decision of 2026-11-25; until then, gradients)
 COVERAGE_BAND = 0.10
 AMPLITUDE_MAX = 0.05  # 0.10 from 2026-11-25 to 2026-11-27 (user's decisions)
-# the cells without the leading zero (".950"), in narrower columns that reserve no integer digit; a coverage of 1.000
-# prints as the text "1.00" (_cell_text), as wide as ".950" (user's decisions of 2026-11-27)
-NUMERIC_COLUMN = "S[table-format=0.3,print-zero-integer=false,table-align-text-post=false]"
+# the cells without the leading zero (".950"); a coverage of 1.000 prints as "1.00" (_cell_text), as wide as ".950"
+# (user's decisions of 2026-11-27); plain centred columns since 2026-12-01 (user's decision; before, siunitx S columns
+# that dropped the zero)
+NUMERIC_COLUMN = "c"
 
 
 def _cell_text(value: float) -> str:
-    """The text of a cell: below 1 the three decimals of ``main_tables.VALUE_FORMAT``, which siunitx prints without
-    the leading zero (".950"); from 1 on (a coverage of 1.000) two decimals as a braced text cell ("{1.00}"), which
-    siunitx centres in the column and which is as wide as ".950" (user's decision of 2026-11-27)."""
+    """The text of a cell: below 1 the three decimals of ``main_tables.VALUE_FORMAT`` without the leading zero
+    (".950"); from 1 on (a coverage of 1.000) two decimals ("1.00"), as wide as ".950" (user's decision of
+    2026-11-27)."""
     if pd.isna(value):
         return main_tables.EMPTY_CELL
     text = main_tables._format_value(value)
-    return f"{{{value:.2f}}}" if float(text) >= 1 else text
+    if float(text) >= 1:
+        return f"{value:.2f}"
+    return text[1:] if text.startswith("0.") else text
 
 
 GREEN = main_tables._green_to_white_hex(1.0)  # main_tables.MAIN_BEST_RGB, the green of the main tables

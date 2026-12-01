@@ -105,12 +105,12 @@ class TestCoverageAmplitude(unittest.TestCase):
         self.assertEqual(_method_headers(latex)[:N], _method_headers(main))
         self.assertIn("\\bcappop", _method_headers(latex))
 
-    def test_one_prints_with_two_decimals_as_text(self):
-        self.assertEqual(ca._cell_text(0.95), "0.950")
-        self.assertEqual(ca._cell_text(1.0), "{1.00}")
-        # 0.9996 prints as 1.000 with three decimals: two decimals as text too
-        self.assertEqual(ca._cell_text(0.9996), "{1.00}")
-        self.assertEqual(ca._cell_text(0.9994), "0.999")
+    def test_no_leading_zero_and_one_with_two_decimals(self):
+        self.assertEqual(ca._cell_text(0.95), ".950")
+        self.assertEqual(ca._cell_text(1.0), "1.00")
+        # 0.9996 prints as 1.000 with three decimals: two decimals too
+        self.assertEqual(ca._cell_text(0.9996), "1.00")
+        self.assertEqual(ca._cell_text(0.9994), ".999")
         self.assertEqual(ca._cell_text(np.nan), main_tables.EMPTY_CELL)
 
     def test_latex_table_has_the_main_table_structure(self):

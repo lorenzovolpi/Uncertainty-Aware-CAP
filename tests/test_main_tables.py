@@ -14,7 +14,7 @@ N = len(METHODS)
 # the baselines: DoC, QuAcc, LEAP and, since 2026-11-26, AC-LSB (the default AC)
 B = 4
 OURS = N - B
-NUMERIC = "S[table-format=1.3,table-align-text-post=false,detect-weight=true]"
+NUMERIC = "c"
 
 
 class TestMainTableHeader(unittest.TestCase):
@@ -58,6 +58,23 @@ class TestMethodLatexMacros(unittest.TestCase):
     def test_main_document_box_limits_width_and_height(self):
         document = main_tables._results_latex_document([("tabular/t.tex", "caption", "tab:t")])
         self.assertIn("\\begin{adjustbox}{max width=0.8\\textwidth, max totalheight=0.85\\textheight}", document)
+
+    def test_plain_centred_columns_without_siunitx(self):
+        document = main_tables._results_latex_document([("tabular/t.tex", "caption", "tab:t")])
+        self.assertNotIn("siunitx", document)
+        self.assertNotIn("\\sisetup", document)
+        self.assertEqual(main_tables.NUMERIC_COLUMN, "c")
+        # the unmarked cells as wide as the marked ones, so that the centred numbers stay aligned
+        marked = main_tables._apply_dagger_marks(
+            pd.DataFrame({"a": ["0.100", "0.200", main_tables.EMPTY_CELL]}), pd.DataFrame({"a": [True, False, True]})
+        )
+        self.assertEqual(
+            list(marked["a"]),
+            ["0.100$^{\\dag}$", "0.200\\phantom{$^\\dag$}", main_tables.EMPTY_CELL],
+        )
+        # the standard deviation after a $\pm$ in math mode (siunitx no longer parses it)
+        mean = pd.DataFrame({"a": [0.1]})
+        self.assertEqual(main_tables._format_mean_std(mean, mean, True)["a"][0], "0.100 $\\pm$ 0.100")
 
 
 if __name__ == "__main__":
@@ -180,8 +197,8 @@ class TestSummaryRows(unittest.TestCase):
         reference = methods.index(main_tables.WTL_REFERENCE)
         for cells in rows:
             self.assertEqual(len(cells), 2 * N)
-            self.assertEqual(cells[reference], "{--}")
-            self.assertEqual(cells[N + reference], "{--}")
+            self.assertEqual(cells[reference], "--")
+            self.assertEqual(cells[N + reference], "--")
         # on each of the two rows of the table a method wins, ties or loses
         for column in range(2 * N):
             if column % N != reference:

@@ -236,22 +236,26 @@ def _baseline_count(methods: list[str]) -> int:
     return count
 
 
-# detect-weight: siunitx prints \bfseries cells in bold only when it detects the weight; set in the column, so that the
-# tabulars need no \sisetup in the document that inputs them (the paper; user's report of 2026-11-29)
 # the mark of a value not significantly different from the best when tied_mark="dagger" (tables/sqs_kdey.py, user's
-# decision of 2026-11-29; the main tables used it until 2026-11-27); after the number, as siunitx post text
-DAGGER_MARK = " $^{\\dag}$"
+# decision of 2026-11-29; the main tables used it until 2026-11-27), after the number; the other non-empty cells of such a
+# table end with PHANTOM_DAGGER_MARK, as wide, so that the centred numbers stay aligned (user's decision of 2026-12-01;
+# the same marks as tables/rank.py)
+DAGGER_MARK = "$^{\\dag}$"
+PHANTOM_DAGGER_MARK = "\\phantom{$^\\dag$}"
 TIED_MARKS = ("bold", "dagger")
 
 
 def _apply_dagger_marks(table: pd.DataFrame, markers: pd.DataFrame) -> pd.DataFrame:
-    """``DAGGER_MARK`` after each non-empty cell of ``table`` where ``markers`` is true."""
+    """``DAGGER_MARK`` after each non-empty cell of ``table`` where ``markers`` is true, ``PHANTOM_DAGGER_MARK`` after
+    the other non-empty cells."""
     marked = table.copy()
     for column in marked.columns:
         if column not in markers.columns:
             continue
         marked[column] = [
-            f"{value}{DAGGER_MARK}" if bool(marker) and value and value != EMPTY_CELL else value
+            value
+            if not value or value == EMPTY_CELL
+            else f"{value}{DAGGER_MARK if bool(marker) else PHANTOM_DAGGER_MARK}"
             for value, marker in zip(marked[column], markers[column])
         ]
     return marked
@@ -274,7 +278,9 @@ def _with_tied_best(markers: pd.DataFrame, mean: pd.DataFrame, groups: list[list
     return marked
 
 
-NUMERIC_COLUMN = "S[table-format=1.3,table-align-text-post=false,detect-weight=true]"
+# plain centred columns (user's decision of 2026-12-01; until then siunitx S columns): every number of a column has the
+# same number of decimals and digits, so centring keeps the decimal points aligned
+NUMERIC_COLUMN = "c"
 
 
 def _latex_column_format(
@@ -284,7 +290,7 @@ def _latex_column_format(
     numeric_columns: dict[str, str] | None = None,
     blocks: list[int] | None = None,
 ) -> str:
-    """``numeric_columns`` overrides the siunitx column of some metrics (``tables/coverage_amplitude.py``); the
+    """``numeric_columns`` overrides the column of some metrics (``tables/coverage_amplitude.py``); the
     methods of each metric are split by vertical lines into ``blocks`` (their sizes, in order; default
     :func:`_method_blocks`)."""
     metric_formats = []
@@ -334,7 +340,7 @@ def _format_mean_std(mean: pd.DataFrame, std: pd.DataFrame, show_std: bool = Tru
                 if pd.isna(m)
                 else f"{_format_value(m)}"
                 if pd.isna(s)
-                else f"{_format_value(m)} \\pm {_format_value(s)}"
+                else f"{_format_value(m)} $\\pm$ {_format_value(s)}"
                 for m, s in zip(mean[col], std[col])
             ]
         else:
@@ -833,8 +839,7 @@ def _summary_lines(
     color_groups: list[list[str]] | None = None,
 ) -> list[str]:
     """The rows under the results: the numbers of wins, ties and losses against ``reference`` (if computed), one row
-    each (user's decision of 2026-11-24), and the average rank, the best of each metric in bold. The cells are braced,
-    so that the siunitx columns print them as text. ``versus`` replaces the name of the reference in the row labels
+    each (user's decision of 2026-11-24), and the average rank, the best of each metric in bold. ``versus`` replaces the name of the reference in the row labels
     (e.g. "partner" for :func:`group_win_tie_loss`); ``bold=False`` leaves the best average rank plain;
     ``color_best`` fills the best average rank of each metric with full green (``MAIN_BEST_RGB``, all of them on a tie),
     or, with ``color_groups``, the best within each group of methods (``tables/sqs_kdey.py``, user's decisions of
@@ -847,7 +852,7 @@ def _summary_lines(
             for metric in metrics:
                 for method in methods:
                     counts = wtl.get((method, metric))
-                    cells.append("{--}" if counts is None else f"{{{counts[position]}}}")
+                    cells.append("--" if counts is None else f"{counts[position]}")
             lines.append(" & ".join(cells) + " \\\\")
     cells = [f"\\multicolumn{{{index_columns}}}{{l}}{{Avg.\\ rank}}"]
     green = f"\\cellcolor[HTML]{{{_green_to_white_hex(1.0).lstrip('#').upper()}}}"
@@ -860,11 +865,11 @@ def _summary_lines(
         for method in methods:
             value = values[method]
             if not np.isfinite(value):
-                cells.append("{--}")
+                cells.append("--")
                 continue
             color = green if color_best and method in colored else ""
             weight = "\\bfseries " if bold and method in bold_best else ""
-            cells.append(f"{{{color}{weight}{value:.2f}}}")
+            cells.append(f"{color}{weight}{value:.2f}")
     lines.append(" & ".join(cells) + " \\\\")
     return lines
 
@@ -980,7 +985,7 @@ def _render_latex_table(
 ) -> str:
     """LaTeX of a table with (method, metric) columns: metric groups, Baseline/Our methods row, rotated names; the
     ``summary_lines`` (in display column order) go between the results and the closing rule; ``numeric_columns``
-    overrides the siunitx column of some metrics."""
+    overrides the column of some metrics."""
     table = _to_display_column_order(table, methods, metrics)
     styles = _to_display_column_order(styles, methods, metrics)
     latex_columns = _latex_display_columns(table.columns, labels)
@@ -1201,9 +1206,7 @@ def _results_latex_document(tables: list[tuple[str, str, str]]) -> str:
         "\\usepackage{geometry}",
         "\\usepackage{graphicx}",
         "\\usepackage{multirow}",
-        "\\usepackage{siunitx}",
         "\\geometry{margin=1in}",
-        "\\sisetup{detect-all=true, separate-uncertainty=true}",
         f"\\setlength{{\\tabcolsep}}{{{TABLE_COLUMN_SEP}}}",
         "",
         *METHOD_LATEX_MACROS,

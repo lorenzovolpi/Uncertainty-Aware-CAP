@@ -73,6 +73,9 @@ class SqsKdeyTableTest(unittest.TestCase):
         expected_dagger = [False, False, True, True, False, False]
         self.assertEqual(green, expected_green * 2)
         self.assertEqual(dagger, expected_dagger * 2)
+        # the cells without the dagger keep its width, so that the centred numbers stay aligned
+        phantom = [main_tables.PHANTOM_DAGGER_MARK in cell for cell in cells]
+        self.assertEqual(phantom, [not d for d in expected_dagger] * 2)
         self.assertNotIn("\\bfseries", latex)
 
     def test_best_average_rank_in_green(self):
